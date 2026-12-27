@@ -34,7 +34,8 @@ dotnet ef database update --project src/Kernel/Kernel \
 dotnet build Platform.slnx                             # warnings (including code style) are errors
 dotnet test                                            # from the repo root; needs Docker (Testcontainers)
 dotnet format Platform.slnx --verify-no-changes        # CI fails on formatting drift
-dotnet run --project src/Host/Platform.Api             # http://localhost:5100/health/live and /health/ready
+dotnet run --project src/Host/Platform.Api             # http://localhost:5100/health/live and /health/ready;
+                                                       # other paths are 404 until a tenant owns the host 'localhost'
 docker build -t platform-api .                         # production image (non-root, port 8080)
 ```
 
@@ -168,7 +169,7 @@ over. A handover covers that part only.
 | Milestone | Nika hand-writes |
 |---|---|
 | M0 (done) | `TenantResolutionMiddleware`, `TenantSessionInterceptor`, the RLS policy SQL for every tenant-owned table (the `AddRowLevelSecurity` migration and any follow-up policy migration) |
-| M1 | Hold concurrency, the payment state machine |
+| M1 | Hold concurrency, the payment state machine, the RLS policy SQL for new tenant-owned tables |
 | M2 | Offline check-in sync, duplicate-scan conflicts |
 | M3 | Rate limiting under load |
 | M4 | API and widget versioning |

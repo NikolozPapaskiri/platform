@@ -32,6 +32,14 @@ public static class KernelServiceCollectionExtensions
                 $"Connection string '{ConnectionStringName}' is not configured. See AGENTS.md section 2.");
         }
 
+        if (new NpgsqlConnectionStringBuilder(connectionString).Multiplexing)
+        {
+            // Multiplexing sends commands of different scopes over one session, so a command could run
+            // with another scope's tenant (see TenantSessionInterceptor).
+            throw new InvalidOperationException(
+                $"Connection string '{ConnectionStringName}' enables Multiplexing, which breaks tenant isolation.");
+        }
+
         // One NpgsqlDataSource per application: it owns the connection pool. Registering it as a
         // singleton is what makes pooling work; creating one per request would defeat it.
         services.AddSingleton(_ => new NpgsqlDataSourceBuilder(connectionString)
@@ -56,12 +64,14 @@ public static class KernelServiceCollectionExtensions
         // This uses session-scoped set_config(..., false). If a transaction-mode
         // pooler such as PgBouncer is introduced later, this must move to
         // transaction-local tenant state.
+        //
+        // Not AddDbContextPool: a pooled context would outlive the scope whose tenant it captured.
         services.AddScoped<TenantSessionInterceptor>();
         services.AddDbContext<PlatformDbContext>((sp, options) =>
         {
             options.UseNpgsql(sp.GetRequiredService<NpgsqlDataSource>());
             options.AddInterceptors(
-                    sp.GetRequiredService<TenantSessionInterceptor>());
+                sp.GetRequiredService<TenantSessionInterceptor>());
         });
 
         // Outbox: events are staged by TenantAwareDbContext.SaveChanges and dispatched in-process.

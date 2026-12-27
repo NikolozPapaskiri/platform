@@ -22,6 +22,7 @@ public sealed class TenantResolutionPipelineTests(TenancyDatabase database)
 
         Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(factory, TenancyDatabase.SuspendedHost, "/"));
         Assert.Equal(HttpStatusCode.OK, await StatusAsync(factory, TenancyDatabase.SuspendedHost, "/health/live"));
+        Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(factory, TenancyDatabase.SuspendedHost, "/health/other"));
     }
 
     [Theory]
@@ -54,6 +55,16 @@ public sealed class TenantResolutionPipelineTests(TenancyDatabase database)
         {
             Assert.Equal(expected, new TenantDomain(host, database.TenantA).Host);
         }
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(".")]
+    [InlineData("tickets.example:8080")]
+    [InlineData("https://tickets.example")]
+    public void HostsNoRequestCouldMatch_CannotBeStored(string host)
+    {
+        Assert.Throws<ArgumentException>(() => new TenantDomain(host, database.TenantA));
     }
 
     private WebApplicationFactory<Program> CreateHost() =>

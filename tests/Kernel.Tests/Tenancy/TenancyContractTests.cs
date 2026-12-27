@@ -103,6 +103,24 @@ public sealed class TenancyContractTests(TenancyDatabase database)
             attribute => attribute.Key == "tenant.id" && Equals(attribute.Value, database.TenantA.ToString()));
     }
 
+    [Fact]
+    public async Task Resolution_TheEndpointsQueriesRunAsTheResolvedTenant()
+    {
+        // The request order differs from background work: the DbContext and its interceptor already
+        // exist (the middleware queried the catalog with them) when the tenant becomes known.
+        static async Task ReadRows(HttpContext context)
+        {
+            var seen = await TenantRows.ReadWithRawSqlAsync(context.RequestServices);
+            await context.Response.WriteAsync(string.Join(',', seen.Distinct()), Ct);
+        }
+
+        var (_, seenByB) = await RequestAsync(TenancyDatabase.TenantBHost, ReadRows);
+        var (_, seenByA) = await RequestAsync(TenancyDatabase.TenantAHost, ReadRows);
+
+        Assert.Equal(database.TenantB.ToString(), seenByB);
+        Assert.Equal(database.TenantA.ToString(), seenByA);
+    }
+
     // ---- 3. Row-level security on its own (raw SQL, no EF Core query filter) ----
 
     [Fact]
@@ -225,6 +243,22 @@ public sealed class TenancyContractTests(TenancyDatabase database)
             Assert.True(reader.GetBoolean(0), $"row-level security is not enabled on {table}");
             Assert.True(reader.GetBoolean(1), $"row-level security is not forced on {table}");
         }
+
+        // The flags alone would accept a policy such as USING (true): every policy must compare the
+        // row's tenant with the session's, for reads and for writes.
+        foreach (var table in tables)
+        {
+            await using var command = owner.CreateCommand(
+                "SELECT count(*), count(*) FILTER (WHERE cmd = 'ALL' AND qual = with_check " +
+                "AND qual LIKE '(tenant_id = %current_setting(''app.current_tenant_id''%') " +
+                "FROM pg_policies WHERE tablename = $1");
+            command.Parameters.Add(new NpgsqlParameter { Value = table });
+            await using var reader = await command.ExecuteReaderAsync(Ct);
+            Assert.True(await reader.ReadAsync(Ct));
+
+            Assert.True(reader.GetInt64(0) > 0, $"{table} has no policy");
+            Assert.True(reader.GetInt64(0) == reader.GetInt64(1), $"a policy on {table} is not the tenant comparison");
+        }
     }
 
     // ---- 7. No tenant context means no tenant-owned rows, unless running as a named tenant ----
@@ -269,10 +303,10 @@ public sealed class TenancyContractTests(TenancyDatabase database)
         Assert.Contains(id, await IdsOfAsync(database.TenantA));
     }
 
-    private async Task<(HttpStatusCode Status, string Body)> RequestAsync(string host)
+    private async Task<(HttpStatusCode Status, string Body)> RequestAsync(string host, RequestDelegate? endpoint = null)
     {
-        // A minimal pipeline: the kernel services, the middleware under test, and an endpoint that
-        // echoes the resolved tenant. Independent of the host's Program.cs.
+        // A minimal pipeline: the kernel services, the middleware under test, and an endpoint, by
+        // default one that echoes the resolved tenant. Independent of the host's Program.cs.
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
         builder.Configuration["ConnectionStrings:Platform"] = database.AppConnectionString;
@@ -280,8 +314,8 @@ public sealed class TenancyContractTests(TenancyDatabase database)
 
         await using var app = builder.Build();
         app.UseMiddleware<TenantResolutionMiddleware>();
-        app.Run(context => context.Response.WriteAsync(
-            context.RequestServices.GetRequiredService<ITenantContext>().TenantId.ToString()));
+        app.Run(endpoint ?? (context => context.Response.WriteAsync(
+            context.RequestServices.GetRequiredService<ITenantContext>().TenantId.ToString())));
         await app.StartAsync(Ct);
 
         using var client = app.GetTestClient();

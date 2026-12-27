@@ -25,4 +25,20 @@ public sealed class KernelRegistrationTests
 
         Assert.Contains("'Platform'", error.Message, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void AddKernel_RefusesMultiplexing_BecauseItMixesTenantsOnOneSession()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:Platform"] = "Host=localhost;Multiplexing=true",
+            })
+            .Build();
+
+        var error = Assert.Throws<InvalidOperationException>(
+            () => new ServiceCollection().AddKernel(configuration));
+
+        Assert.Contains("Multiplexing", error.Message, StringComparison.Ordinal);
+    }
 }

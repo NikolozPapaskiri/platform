@@ -20,9 +20,15 @@ public sealed class TenantDomain
 
     public TenantDomain(string host, TenantId tenantId)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(host);
-
         Host = NormalizeHost(host);
+
+        // Checked after normalising: "." would otherwise become an empty host, which a request without
+        // a Host header matches. A port, scheme, or path would never match any request.
+        if (string.IsNullOrWhiteSpace(Host) || Host.AsSpan().ContainsAny(":/ "))
+        {
+            throw new ArgumentException($"'{host}' is not a host name (no scheme, port, or path).", nameof(host));
+        }
+
         TenantId = tenantId;
     }
 
