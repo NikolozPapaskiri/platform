@@ -78,6 +78,53 @@ public sealed class PackStorageTests(TenancyDatabase database)
     }
 
     [Fact]
+    public async Task NewParentWithNewChildren_AreSavedTogether()
+    {
+        // The tenant is part of the key that links them, and SaveChanges stamps it on each entity in
+        // turn, so for a moment the keys disagree. The link has to survive that.
+        var tenant = await database.CreateTenantAsync();
+        await using var services = CreateServices();
+        var crate = new Crate();
+        crate.Add("first");
+        crate.Add("second");
+
+        await RunAsync(services, tenant, async db =>
+        {
+            db.Set<Crate>().Add(crate);
+            return await db.SaveChangesAsync(Ct);
+        });
+
+        Assert.Equal(2, crate.Items.Count);
+        Assert.All(crate.Items, item => Assert.Equal((tenant, crate.Id), (item.TenantId, item.CrateId)));
+        var stored = await RunAsync(services, tenant, db =>
+            db.Set<Crate>().Where(c => c.Id == crate.Id).SelectMany(c => c.Items).Select(item => item.Name).Order().ToListAsync(Ct));
+        Assert.Equal(["first", "second"], stored);
+    }
+
+    [Fact]
+    public async Task ChildAddedToAStoredParent_IsSaved()
+    {
+        var tenant = await database.CreateTenantAsync();
+        await using var services = CreateServices();
+        var id = await RunAsync(services, tenant, async db =>
+        {
+            var crate = new Crate();
+            db.Set<Crate>().Add(crate);
+            await db.SaveChangesAsync(Ct);
+            return crate.Id;
+        });
+
+        await RunAsync(services, tenant, async db =>
+        {
+            var crate = await db.Set<Crate>().Include(c => c.Items).SingleAsync(c => c.Id == id, Ct);
+            crate.Add("late");
+            return await db.SaveChangesAsync(Ct);
+        });
+
+        Assert.Equal(1, await RunAsync(services, tenant, db => db.Set<CrateItem>().CountAsync(item => item.CrateId == id, Ct)));
+    }
+
+    [Fact]
     public async Task HandlerThatWritesPackData_CommitsItTogetherWithItsReceipt()
     {
         var tenant = await database.CreateTenantAsync();

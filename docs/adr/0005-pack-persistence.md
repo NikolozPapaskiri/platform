@@ -84,8 +84,8 @@ says is not expected. C makes every future handler harder to write correctly.
 - The migrations and the design-time factory move to `Platform.Migrations`, and CI's model-parity
   step targets that project. Migration ids do not change, so databases that already applied them are
   unaffected. The move is its own PR, before any pack entity.
-- The hand-write row-level security helper, if Nika writes one (step C2 in
-  `docs/hand-write/m0-tenancy-steps.md`), is used by every migration that creates a pack table.
+- Every migration that creates a pack table also gives it row-level security, as literal SQL, not
+  through a shared helper: changing a helper would silently change what old migrations do.
 - AGENTS.md section 5 drops the "treat every handler effect as possibly repeated" stopgap for work
   done through the shared context. Effects outside the database (an email, a payment call) stay at
   least once and are still keyed on `context.MessageId`.

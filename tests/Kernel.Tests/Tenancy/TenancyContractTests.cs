@@ -14,6 +14,7 @@ using Platform.Kernel.Persistence;
 using Platform.Kernel.Telemetry;
 using Platform.Kernel.Tenancy;
 using Platform.Kernel.Tests.Support;
+using Platform.Migrations;
 
 namespace Platform.Kernel.Tests.Tenancy;
 
@@ -223,9 +224,9 @@ public sealed class TenancyContractTests(TenancyDatabase database)
     public async Task EveryTenantOwnedTable_HasRowLevelSecurityEnabledAndForced()
     {
         // The role half of contract test 6 runs today in TenantAwareDbContextTests.
-        await using var services = database.CreateServices();
-        await using var scope = services.CreateAsyncScope();
-        var tables = scope.ServiceProvider.GetRequiredService<PlatformDbContext>().Model.GetEntityTypes()
+        // The migrations' model, which has every pack's tables. The Kernel's own would silently skip them.
+        await using var context = PlatformMigrations.CreateContext(database.OwnerConnectionString);
+        var tables = context.Model.GetEntityTypes()
             .Where(type => typeof(ITenantOwned).IsAssignableFrom(type.ClrType))
             .Select(type => type.GetTableName()!)
             .ToList();
@@ -235,7 +236,7 @@ public sealed class TenancyContractTests(TenancyDatabase database)
         foreach (var table in tables)
         {
             await using var command = owner.CreateCommand(
-                "SELECT relrowsecurity, relforcerowsecurity FROM pg_class WHERE relname = $1 AND relkind = 'r'");
+                "SELECT relrowsecurity, relforcerowsecurity FROM pg_class WHERE oid = to_regclass('public.' || $1)");
             command.Parameters.Add(new NpgsqlParameter { Value = table });
             await using var reader = await command.ExecuteReaderAsync(Ct);
 
@@ -251,7 +252,7 @@ public sealed class TenancyContractTests(TenancyDatabase database)
             await using var command = owner.CreateCommand(
                 "SELECT count(*), count(*) FILTER (WHERE cmd = 'ALL' AND qual = with_check " +
                 "AND qual LIKE '(tenant_id = %current_setting(''app.current_tenant_id''%') " +
-                "FROM pg_policies WHERE tablename = $1");
+                "FROM pg_policies WHERE schemaname = 'public' AND tablename = $1");
             command.Parameters.Add(new NpgsqlParameter { Value = table });
             await using var reader = await command.ExecuteReaderAsync(Ct);
             Assert.True(await reader.ReadAsync(Ct));

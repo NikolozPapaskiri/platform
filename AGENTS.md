@@ -146,6 +146,9 @@ Decided in `docs/adr/0003-tenant-isolation-ef-plus-rls.md`. The short version:
 - **A foreign key between tenant-owned tables includes `TenantId`** (enforced by an architecture test).
   PostgreSQL checks foreign keys without row-level security, so a key on the id alone would accept
   another tenant's row.
+- `IModule.Register` also runs with an empty configuration when migrations are generated: declare
+  mappings and events unconditionally, and read settings later, through options.
+- Every pack entity is `ITenantOwned` (enforced by an architecture test).
 - Events are records of ids and values (JSON), never entities.
 
 ### Money and payments (ADR 0004)
