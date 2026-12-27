@@ -2,6 +2,7 @@
   <Folder Name="/src/" />
   <Folder Name="/src/Host/">
     <Project Path="src/Host/Platform.Api/Platform.Api.csproj" />
+    <Project Path="src/Host/Platform.Migrations/Platform.Migrations.csproj" />
   </Folder>
   <Folder Name="/src/Kernel/">
     <Project Path="src/Kernel/Kernel.Contracts/Kernel.Contracts.csproj" />

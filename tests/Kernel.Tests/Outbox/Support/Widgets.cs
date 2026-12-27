@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Platform.Kernel.Contracts.Events;
 using Platform.Kernel.Contracts.Tenancy;
-using Platform.Kernel.Persistence;
 
 namespace Platform.Kernel.Tests.Outbox.Support;
 
@@ -45,21 +45,15 @@ public sealed record WidgetRenamed(Guid WidgetId, string Name) : IDomainEvent
 }
 
 /// <summary>
-/// A second tenant-aware context that maps the outbox tables (so its events commit with its changes)
-/// without owning their schema. Test-only: packs never get their own context (ADR 0005).
+/// Maps <see cref="Widget"/> the way a pack maps its entities: a configuration class, declared with
+/// <c>AddEntityMappings</c>, that ends up in the platform's one context.
 /// </summary>
-public sealed class WidgetDbContext(DbContextOptions<WidgetDbContext> options, ITenantContext tenantContext)
-    : TenantAwareDbContext(options, tenantContext)
+public sealed class WidgetConfiguration : IEntityTypeConfiguration<Widget>
 {
-    public DbSet<Widget> Widgets => Set<Widget>();
-
-    protected override void ConfigureModel(ModelBuilder modelBuilder)
+    public void Configure(EntityTypeBuilder<Widget> builder)
     {
-        modelBuilder.Entity<Widget>(widget =>
-        {
-            widget.ToTable("test_widgets");
-            widget.HasKey(w => w.Id);
-            widget.Property(w => w.Id).ValueGeneratedNever();
-        });
+        builder.ToTable("test_widgets");
+        builder.HasKey(w => w.Id);
+        builder.Property(w => w.Id).ValueGeneratedNever();
     }
 }

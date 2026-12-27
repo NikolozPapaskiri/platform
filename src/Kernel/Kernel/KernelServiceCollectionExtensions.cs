@@ -74,6 +74,9 @@ public static class KernelServiceCollectionExtensions
                 sp.GetRequiredService<TenantSessionInterceptor>());
         });
 
+        // What packs work through: the same scoped instance, under the only type they can reference.
+        services.AddScoped<DbContext>(sp => sp.GetRequiredService<PlatformDbContext>());
+
         // Outbox: events are staged by TenantAwareDbContext.SaveChanges and dispatched in-process.
         services.TryAddSingleton(TimeProvider.System);
         services.AddMetrics();

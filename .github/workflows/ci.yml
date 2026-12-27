@@ -61,7 +61,7 @@ jobs:
       - name: EF model matches migrations
         run: |
           dotnet tool restore
-          dotnet ef migrations has-pending-model-changes --project src/Kernel/Kernel --configuration Release --no-build
+          dotnet ef migrations has-pending-model-changes --project src/Host/Platform.Migrations --configuration Release --no-build
 
       - name: Architecture tests
         run: dotnet test --project tests/Architecture.Tests --no-build -c Release

@@ -27,8 +27,8 @@ namespace Platform.Kernel.Outbox;
 /// <para><b>Idempotency.</b> Each handler runs in its own DI scope and transaction, together with its
 /// receipt. On redelivery, handlers with a receipt are skipped; if one handler fails, the ones before
 /// it stay done. Database work the handler does through that scope's <see cref="PlatformDbContext"/>
-/// commits with the receipt. Packs will write through that same context (ADR 0005, not built yet); until
-/// then, pack handlers must treat all their effects as at-least-once, keyed on the message id.</para>
+/// commits with the receipt; packs get the same instance as <see cref="DbContext"/>. Effects outside
+/// the database are at least once, keyed on the message id.</para>
 /// <para><b>Suspended tenants</b> are not dispatched; their messages wait until reactivation.</para>
 /// </remarks>
 public sealed partial class OutboxProcessor(

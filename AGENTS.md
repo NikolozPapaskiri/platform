@@ -29,7 +29,7 @@ by Dependabot, because every bump forces a local install.
 ```bash
 dotnet tool restore                                    # local tools (dotnet-ef), pinned in dotnet-tools.json
 docker compose up -d --wait                            # PostgreSQL on host port 5433
-dotnet ef database update --project src/Kernel/Kernel \
+dotnet ef database update --project src/Host/Platform.Migrations \
   --connection "Host=localhost;Port=5433;Database=platform;Username=platform_owner;Password=platform_owner"
 dotnet build Platform.slnx                             # warnings (including code style) are errors
 dotnet test                                            # from the repo root; needs Docker (Testcontainers)
@@ -46,8 +46,10 @@ docker build -t platform-api .                         # production image (non-r
   changing that script run `docker compose down -v` (this deletes local data).
   **The role name `platform_app` is a deployment contract:** migrations grant and revoke on it by
   name, so every environment (including Azure in M1) must create a role with exactly that name.
-- New migration: `dotnet ef migrations add <Name> --project src/Kernel/Kernel --output-dir Persistence/Migrations`.
-  Read the generated SQL (`dotnet ef migrations script --project src/Kernel/Kernel`) before committing.
+- New migration: `dotnet ef migrations add <Name> --project src/Host/Platform.Migrations`. Read the
+  generated SQL (`dotnet ef migrations script --project src/Host/Platform.Migrations`) before committing.
+  A migration that creates a tenant-owned table also gives it row-level security, as literal SQL
+  copied from `AddReceiptRowLevelSecurity`; contract test 6 fails without it.
 - Local database credentials live in `docker-compose.yml`, `docker/postgres/init/`, and
   `appsettings.Development.json`. They belong to the throwaway local container only; every other
   environment supplies `ConnectionStrings__Platform` from environment variables or a secret store.
@@ -73,6 +75,7 @@ src/Kernel/Kernel.Contracts/   types packs may use (tenancy, domain events, IPay
                                references nothing in the solution
 src/Kernel/Kernel/             Tenancy, Persistence, Outbox, Telemetry implementations
 src/Packs/<Pack>/              one project per vertical (Ticketing first)
+src/Host/Platform.Migrations/  the database schema: every migration, for the Kernel and all packs
 src/Host/Platform.Api/         composition root: wires kernel + packs, health endpoints
 tests/Architecture.Tests/      dependency rules, enforced in CI
 tests/Kernel.Tests/            unit + integration (Testcontainers PostgreSQL)
@@ -93,8 +96,9 @@ Root namespace `Platform` (assemblies `Platform.Kernel`, `Platform.Packs.Ticketi
 3. `Kernel.Contracts` references nothing in the solution.
 4. Pack domain code does not reference EF Core or ASP.NET Core. Domain code lives in
    `Platform.Packs.<Pack>.Domain` (and sub-namespaces); that namespace is what the rule checks.
-5. Only the host (`Platform.Api`) references everything; it is the only composition root. Every pack
-   project is named `Packs.<Name>` and is referenced by the host.
+5. The host (`Platform.Api`) and `Platform.Migrations` are the only projects that reference packs, and
+   each references every pack; the host is the only composition root. Every pack project is named
+   `Packs.<Name>`.
 
 Changing a boundary requires an ADR first.
 
@@ -131,14 +135,17 @@ Decided in `docs/adr/0003-tenant-isolation-ef-plus-rls.md`. The short version:
   `IModule.Register`. The name is stored with each message: **never rename it** once used.
   Saving an undeclared event fails.
 - Handlers implement `IDomainEventHandler<TEvent>` and are added with `AddDomainEventHandler`.
-  Delivery is at least once. Receipts stop a succeeded handler from running again, but only the
-  Kernel's `PlatformDbContext` work commits atomically with the receipt today. **Treat every handler
-  effect as possibly repeated and key it on `context.MessageId`** until pack storage from
-  ADR 0005 is built.
-- **Pack storage (ADR 0005, accepted, not built yet):** one Kernel-owned `PlatformDbContext`; packs
-  contribute `IEntityTypeConfiguration<T>` classes, and migrations move to `Platform.Migrations`.
-  That move is the first M1 PR. Do not add pack entities or pack migrations before it, and never a
-  pack `DbContext`.
+  Delivery is at least once. Receipts stop a succeeded handler from running again, and database
+  work done through the scope's `DbContext` commits together with the receipt. **Treat every other
+  effect as possibly repeated and key it on `context.MessageId`**: that is, anything
+  outside the database (an email, a payment call).
+- **Pack storage (ADR 0005):** there is one context, the Kernel's `PlatformDbContext`. A pack maps its
+  entities with `IEntityTypeConfiguration<T>` classes in `Platform.Packs.<Pack>.Persistence`, declares
+  them with `services.AddEntityMappings(assembly)` in `IModule.Register`, and works through EF Core's
+  `DbContext` type from its scope. Never a pack `DbContext`. `Platform.Migrations` creates the tables.
+- **A foreign key between tenant-owned tables includes `TenantId`** (enforced by an architecture test).
+  PostgreSQL checks foreign keys without row-level security, so a key on the id alone would accept
+  another tenant's row.
 - Events are records of ids and values (JSON), never entities.
 
 ### Money and payments (ADR 0004)
@@ -169,7 +176,7 @@ over. A handover covers that part only.
 | Milestone | Nika hand-writes |
 |---|---|
 | M0 (done) | `TenantResolutionMiddleware`, `TenantSessionInterceptor`, the RLS policy SQL for every tenant-owned table (the `AddRowLevelSecurity` migration and any follow-up policy migration) |
-| M1 | Hold concurrency, the payment state machine, the RLS policy SQL for new tenant-owned tables |
+| M1 | The payment state machine. (Hold concurrency and the RLS policy SQL for new tables were handed to agents on 2026-12-27.) |
 | M2 | Offline check-in sync, duplicate-scan conflicts |
 | M3 | Rate limiting under load |
 | M4 | API and widget versioning |

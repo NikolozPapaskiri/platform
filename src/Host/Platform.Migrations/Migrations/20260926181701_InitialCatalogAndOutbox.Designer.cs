@@ -9,11 +9,11 @@ using Platform.Kernel.Persistence;
 
 #nullable disable
 
-namespace Platform.Kernel.Persistence.Migrations
+namespace Platform.Migrations
 {
     [DbContext(typeof(PlatformDbContext))]
-    [Migration("20260926181718_AddRowLevelSecurity")]
-    partial class AddRowLevelSecurity
+    [Migration("20260926181701_InitialCatalogAndOutbox")]
+    partial class InitialCatalogAndOutbox
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)

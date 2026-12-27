@@ -2,7 +2,8 @@
 
 > **Done, 2026-12-27.** Nika wrote the interceptor (B) and the first policy migration (C). At his
 > request, an agent wrote the receipts migration (C2) and the middleware (A). All 15 contract tests
-> run and pass. The rest of this guide is kept as it was, for study: section 3 has the questions to
+> run and pass. The rest of this guide is kept as it was, for study
+> (the migrations have since moved to `src/Host/Platform.Migrations`, ADR 0005): section 3 has the questions to
 > be able to answer out loud.
 
 You write three pieces of M0 yourself. Everything around them (contracts, the base `DbContext`, the
@@ -22,7 +23,7 @@ explained): [`m0-tenancy-steps.md`](m0-tenancy-steps.md).
 |---|---|---|---|
 | A | Tenant resolution middleware | `src/Kernel/Kernel/Tenancy/TenantResolutionMiddleware.cs` | Done, registered in `Program.cs` |
 | B | Tenant session interceptor | `src/Kernel/Kernel/Persistence/TenantSessionInterceptor.cs` | Done, registered in `AddKernel` |
-| C | Row-level security policies | `src/Kernel/Kernel/Persistence/Migrations/*_AddRowLevelSecurity.cs`, `*_AddReceiptRowLevelSecurity.cs` | Done |
+| C | Row-level security policies | `src/Host/Platform.Migrations/Migrations/*_AddRowLevelSecurity.cs`, `*_AddReceiptRowLevelSecurity.cs` | Done |
 
 ### A. Tenant resolution middleware
 

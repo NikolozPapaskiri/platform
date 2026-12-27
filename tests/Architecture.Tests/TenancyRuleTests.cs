@@ -4,6 +4,7 @@ using Platform.Architecture.Tests.Support;
 using Platform.Kernel.Contracts.Tenancy;
 using Platform.Kernel.Persistence;
 using Platform.Kernel.Tenancy;
+using Platform.Migrations;
 
 namespace Platform.Architecture.Tests;
 
@@ -56,6 +57,24 @@ public sealed class TenancyRuleTests
                 type.GetRootType().GetDeclaredQueryFilters(),
                 filter => filter.Key == TenantAwareDbContext.TenantFilterName));
         }
+    }
+
+    [Fact]
+    public void ForeignKeysBetweenTenantOwnedTables_IncludeTheTenant()
+    {
+        // PostgreSQL checks foreign keys without row-level security. A key on the id alone would let a
+        // bug attach one tenant's row to another tenant's; with the tenant in it, no such row exists.
+        var keys = CreateContexts()
+            .SelectMany(context => context.Model.GetEntityTypes())
+            .SelectMany(type => type.GetForeignKeys())
+            .Where(key => typeof(ITenantOwned).IsAssignableFrom(key.DeclaringEntityType.ClrType) &&
+                          typeof(ITenantOwned).IsAssignableFrom(key.PrincipalEntityType.ClrType))
+            .ToList();
+
+        Assert.NotEmpty(keys);
+        Assert.All(keys, key => Assert.Contains(
+            key.Properties.Zip(key.PrincipalKey.Properties),
+            pair => pair is { First.Name: nameof(ITenantOwned.TenantId), Second.Name: nameof(ITenantOwned.TenantId) }));
     }
 
     [Fact]
@@ -115,8 +134,7 @@ public sealed class TenancyRuleTests
 
     private static IEnumerable<TenantAwareDbContext> CreateContexts()
     {
-        yield return new PlatformDbContext(
-            new DbContextOptionsBuilder<PlatformDbContext>().UseNpgsql("Host=localhost").Options,
-            new TenantContext());
+        // The migrations' context: the Kernel's entities and every pack's.
+        yield return PlatformMigrations.CreateContext("Host=localhost");
     }
 }
