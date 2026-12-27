@@ -1,7 +1,7 @@
 # 0005. How packs persist data
 
-- **Status:** Proposed (Nika decides before any M1 code)
-- **Date:** 2026-09-27
+- **Status:** Accepted (option A)
+- **Date:** 2026-09-27, accepted 2026-12-27
 
 ## Context
 
@@ -68,14 +68,14 @@ where do pack migrations live?
 | Extracting a pack into a service later | Split the model and migrations first | Easier | Easier |
 | Effort for one part-time developer | Lowest | Highest | Medium, and the cost is paid in every handler |
 
-## Proposed decision
+## Decision
 
 **Option A.** ADR 0002 already chose one deployable with local transactions. One context keeps
 transactions, migrations and row-level security in one place, and it makes handler receipts atomic
 with no new mechanism. B's isolation benefits pay off only when a pack is extracted, which ADR 0002
 says is not expected. C makes every future handler harder to write correctly.
 
-## Consequences if accepted
+## Consequences
 
 - **Rule 5** changes to "The host and `Platform.Migrations` are the only projects that reference
   every pack; the host is the only composition root." The architecture tests change to match.

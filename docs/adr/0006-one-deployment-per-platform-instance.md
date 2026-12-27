@@ -59,7 +59,7 @@ Terms used from here on:
 - **Composition (ADR 0002, rule 5):** the host still references every pack. It registers only the
   packs the instance's configuration enables. An architecture or startup check must fail fast on an
   unknown pack name.
-- **Persistence (ADR 0005, still Proposed):** under option A, one migration stream creates every
+- **Persistence (ADR 0005, option A):** one migration stream creates every
   pack's tables in every instance's database, including disabled packs (their tables stay empty).
   This is simple and keeps every instance's schema identical. If that ever matters, it is a reason
   to revisit option B.

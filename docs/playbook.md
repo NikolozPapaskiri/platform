@@ -45,10 +45,11 @@ Changing any of these needs a new ADR, proposed and approved before the code cha
 | # | Delivers | Nika hand-writes |
 |---|---|---|
 | M0 | Foundation, agent setup, CI gates, kernel skeleton | Tenant resolution middleware, tenant session interceptor, RLS policies |
-| M1 | Event, GA and seated holds, hosted checkout, email ticket with QR. Instance settings (name, branding, enabled packs), and infrastructure-as-code parameterized per instance so a new instance is one command. The first instance deployed to Azure. | Hold concurrency + payment state machine |
-| M2 | Offline check-in web app, organizer dashboard, instance owner admin (add, configure, suspend organizers), refunds | Offline sync + duplicate-scan conflicts |
+| M1 | One organizer sells one general-admission ticket, online: event page on the organizer's host, holds, hosted checkout, email ticket with QR, on the first Azure instance (slices below) | Hold concurrency + payment state machine |
+| M2 | Seated events (seat holds, live seat map), offline check-in web app, organizer dashboard, instance owner admin (add, configure, suspend organizers), refunds | Offline sync + duplicate-scan conflicts |
 | M3 | On-sale queue, per-buyer limits, load test; per-instance feature toggles | Rate limiting under load |
 | M4 | Widget, custom domains, publishable keys | API and widget versioning |
+| When a second client exists | Creating an instance is one command (parameterized infrastructure) | |
 | M5+ | Release rollout across all instances, self-serve instance setup, AI agent, other verticals | Agent tool design |
 
 ## M0 deliverables (one PR each)
@@ -65,6 +66,22 @@ Changing any of these needs a new ADR, proposed and approved before the code cha
 listed in `docs/hand-write/m0-tenancy.md`, anyone can clone and run everything from `AGENTS.md`, and
 there is no M1 feature code.
 
-**M1 cannot start until** ADR 0005 (pack persistence, currently Proposed) is accepted, and the M0
-hand-write contract tests pass. ADR 0006 (one deployment per instance) is accepted and shapes M1's
-settings and infrastructure work.
+**M1 cannot start until** the M0 hand-write contract tests pass. ADRs 0005 (pack storage) and 0006
+(one deployment per instance) are accepted.
+
+## M1 slices (in order, each one working end to end)
+
+Cut down on 2026-12-27 to the smallest thing that sells a ticket. Seated events moved to M2.
+
+| # | Slice | Who |
+|---|---|---|
+| 1 | Pack storage: packs map entities into `PlatformDbContext`; migrations move to `Platform.Migrations` (ADR 0005) | Agent |
+| 2 | An organizer's published event, with general-admission ticket types, visible on its own host | Agent |
+| 3 | First Azure deployment of that small version, with the instance's settings (name, branding, enabled packs) | Agent, with Nika learning Azure |
+| 4 | Ticket holds that expire on time and cannot oversell: the database is the last guard | **Nika** |
+| 5 | Checkout and the payment state machine, against the provider's sandbox | **Nika** (state machine), agent (adapter) |
+| 6 | Ticket with QR code by email | Agent |
+
+**Needed before slice 5:** the payment provider the pilot organizer can use. Merchant approval can take
+weeks, so this starts now. Azure comes early because deployment problems are cheaper to find while
+the application is small.

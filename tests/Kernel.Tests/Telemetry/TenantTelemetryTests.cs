@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using Microsoft.AspNetCore.Builder;
@@ -80,7 +79,7 @@ public sealed class TenantTelemetryTests
     public async Task HttpServerMetrics_CarryTheTenantId_OnceTheTenantIsResolved()
     {
         var tenant = TenantId.New();
-        var tagged = new ConcurrentBag<string>();
+        var tagged = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using var listener = new MeterListener
         {
             InstrumentPublished = (instrument, meterListener) =>
@@ -95,9 +94,9 @@ public sealed class TenantTelemetryTests
         {
             foreach (var tag in tags)
             {
-                if (tag.Key == "tenant.id" && tag.Value is string value)
+                if (tag.Key == "tenant.id" && Equals(tag.Value, tenant.ToString()))
                 {
-                    tagged.Add(value);
+                    tagged.TrySetResult();
                 }
             }
         });
@@ -120,9 +119,11 @@ public sealed class TenantTelemetryTests
 
         using var client = app.GetTestClient();
         using var response = await client.GetAsync(new Uri("/", UriKind.Relative), Ct);
-        await app.StopAsync(Ct);
 
-        Assert.Contains(tenant.ToString(), tagged);
+        // ASP.NET Core records the duration after the response is sent, so the client can get here
+        // first. Without the tag, this times out and the test fails.
+        await tagged.Task.WaitAsync(TimeSpan.FromSeconds(10), Ct);
+        await app.StopAsync(Ct);
     }
 
     [Fact]

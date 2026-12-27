@@ -17,13 +17,14 @@ enabled only for that client.
 
 - **Owner:** Nika (@NikolozPapaskiri). Under 10 hours per week, so scope discipline beats everything.
 - **Goals, weighted equally:** ship the product, and Nika learning .NET/C# and Azure deeply.
-- **Review:** Nika plus one trusted reviewer. Every change is a pull request. Nothing is pushed to `main`.
+- **Review:** Nika, helped by the reviewer agent. Every change is a pull request. Nothing is pushed to `main`.
 - **Current milestone:** M0 (foundation). Milestone map: `docs/playbook.md`.
 
 ## 2. Build, run, test
 
-Prerequisites: the .NET SDK version pinned in `global.json` (Dependabot bumps it; install the new
-one with `winget install --id Microsoft.DotNet.SDK.10 --exact`), Docker Desktop.
+Prerequisites: the .NET SDK version pinned in `global.json` (install it with
+`winget install --id Microsoft.DotNet.SDK.10 --exact`), Docker Desktop. The pin is raised by hand, not
+by Dependabot, because every bump forces a local install.
 
 ```bash
 dotnet tool restore                                    # local tools (dotnet-ef), pinned in dotnet-tools.json
@@ -131,11 +132,12 @@ Decided in `docs/adr/0003-tenant-isolation-ef-plus-rls.md`. The short version:
 - Handlers implement `IDomainEventHandler<TEvent>` and are added with `AddDomainEventHandler`.
   Delivery is at least once. Receipts stop a succeeded handler from running again, but only the
   Kernel's `PlatformDbContext` work commits atomically with the receipt today. **Treat every handler
-  effect as possibly repeated and key it on `context.MessageId`** until the M1 ADR decides how pack
-  contexts share that transaction.
-- **Open M1 decision, blocking all M1 code:** `docs/adr/0005-pack-persistence.md` (status
-  **Proposed**) decides how packs persist data and share the receipt's transaction. Until Nika
-  accepts it, do not add pack entities, pack DbContexts, or pack migrations; ask him to decide.
+  effect as possibly repeated and key it on `context.MessageId`** until pack storage from
+  ADR 0005 is built.
+- **Pack storage (ADR 0005, accepted, not built yet):** one Kernel-owned `PlatformDbContext`; packs
+  contribute `IEntityTypeConfiguration<T>` classes, and migrations move to `Platform.Migrations`.
+  That move is the first M1 PR. Do not add pack entities or migrations before it, and never a pack
+  `DbContext`.
 - Events are records of ids and values (JSON), never entities.
 
 ### Money and payments (ADR 0004)
