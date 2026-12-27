@@ -1,5 +1,10 @@
 # M0 hand-write: tenant resolution and row-level security
 
+> **Done, 2026-12-27.** Nika wrote the interceptor (B) and the first policy migration (C). At his
+> request, an agent wrote the receipts migration (C2) and the middleware (A). All 15 contract tests
+> run and pass. The rest of this guide is kept as it was, for study: section 3 has the questions to
+> be able to answer out loud.
+
 You write three pieces of M0 yourself. Everything around them (contracts, the base `DbContext`, the
 catalog, the database roles, the tests) is already in place. This guide says **what** each piece
 must guarantee and **what to study**. It deliberately contains no solution code. When you want help,
@@ -13,11 +18,11 @@ explained): [`m0-tenancy-steps.md`](m0-tenancy-steps.md).
 
 ## 1. What you build
 
-| # | Piece | File | Status today |
+| # | Piece | File | Status |
 |---|---|---|---|
-| A | Tenant resolution middleware | `src/Kernel/Kernel/Tenancy/TenantResolutionMiddleware.cs` | Stub, throws; **not registered** |
-| B | Tenant session interceptor | `src/Kernel/Kernel/Persistence/TenantSessionInterceptor.cs` | Empty marker class; **not registered** |
-| C | Row-level security policies | `src/Kernel/Kernel/Persistence/Migrations/*_AddRowLevelSecurity.cs` | Empty `Up` and `Down` |
+| A | Tenant resolution middleware | `src/Kernel/Kernel/Tenancy/TenantResolutionMiddleware.cs` | Done, registered in `Program.cs` |
+| B | Tenant session interceptor | `src/Kernel/Kernel/Persistence/TenantSessionInterceptor.cs` | Done, registered in `AddKernel` |
+| C | Row-level security policies | `src/Kernel/Kernel/Persistence/Migrations/*_AddRowLevelSecurity.cs`, `*_AddReceiptRowLevelSecurity.cs` | Done |
 
 ### A. Tenant resolution middleware
 

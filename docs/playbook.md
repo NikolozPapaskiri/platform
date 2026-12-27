@@ -48,7 +48,7 @@ Changing any of these needs a new ADR, proposed and approved before the code cha
 | M1 | One organizer sells one general-admission ticket, online: event page on the organizer's host, holds, hosted checkout, email ticket with QR, on the first Azure instance (slices below) | Hold concurrency + payment state machine |
 | M2 | Seated events (seat holds, live seat map), offline check-in web app, organizer dashboard, instance owner admin (add, configure, suspend organizers), refunds | Offline sync + duplicate-scan conflicts |
 | M3 | On-sale queue, per-buyer limits, load test; per-instance feature toggles | Rate limiting under load |
-| M4 | Widget, custom domains, publishable keys | API and widget versioning |
+| M4 | Widget, custom domains (including internationalised names, which do not resolve yet), publishable keys | API and widget versioning |
 | When a second client exists | Creating an instance is one command (parameterized infrastructure) | |
 | M5+ | Release rollout across all instances, self-serve instance setup, AI agent, other verticals | Agent tool design |
 
@@ -75,8 +75,8 @@ Cut down on 2026-12-27 to the smallest thing that sells a ticket. Seated events 
 
 | # | Slice | Who |
 |---|---|---|
-| 1 | Pack storage: packs map entities into `PlatformDbContext`; migrations move to `Platform.Migrations` (ADR 0005) | Agent |
-| 2 | An organizer's published event, with general-admission ticket types, visible on its own host. Until the M2 dashboard, events are created by an operator script, not a login | Agent, except the row-level security SQL for the new tables: **Nika** |
+| 1 | Pack storage: packs map entities into `PlatformDbContext`; migrations move to `Platform.Migrations` (ADR 0005). Settle foreign keys between tenant-owned tables here: PostgreSQL checks them without row-level security, so a key needs `tenant_id` in it to stop a row pointing at another tenant's | Agent |
+| 2 | An organizer's published event, with general-admission ticket types, visible on its own host. Until the M2 dashboard, events are created by an operator script, not a login. The script adds hosts with SQL, so it needs a database check that they are normalised | Agent, except the row-level security SQL for the new tables: **Nika** |
 | 3 | First Azure deployment of that small version, with the instance's settings (name, branding, enabled packs) | Agent, with Nika learning Azure |
 | 4 | Ticket holds that expire on time and cannot oversell | **Nika** |
 | 5 | Checkout and the payment state machine, against the provider's sandbox | **Nika** (state machine), agent (adapter) |

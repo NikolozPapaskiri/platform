@@ -20,14 +20,32 @@ public sealed class TenantDomain
 
     public TenantDomain(string host, TenantId tenantId)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(host);
+        Host = NormalizeHost(host);
 
-        Host = host;
+        // Checked after normalising: "." would otherwise become an empty host, which a request without
+        // a Host header matches. A port, scheme, or path would never match any request.
+        if (string.IsNullOrWhiteSpace(Host) || Host.AsSpan().ContainsAny(":/ "))
+        {
+            throw new ArgumentException($"'{host}' is not a host name (no scheme, port, or path).", nameof(host));
+        }
+
         TenantId = tenantId;
     }
 
-    /// <summary>The host name exactly as stored; lookups decide how requests are normalised.</summary>
+    /// <summary>The host name in the form <see cref="NormalizeHost"/> produces; lookups compare it exactly.</summary>
     public string Host { get; private set; }
 
     public TenantId TenantId { get; private set; }
+
+    /// <summary>
+    /// The one form in which hosts are stored and looked up: lower case (host names are
+    /// case-insensitive), without the trailing dot of a fully qualified name.
+    /// </summary>
+    public static string NormalizeHost(string host)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+
+        var lower = host.ToLowerInvariant();
+        return lower.EndsWith('.') ? lower[..^1] : lower;
+    }
 }

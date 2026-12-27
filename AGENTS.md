@@ -18,7 +18,7 @@ enabled only for that client.
 - **Owner:** Nika (@NikolozPapaskiri). Under 10 hours per week, so scope discipline beats everything.
 - **Goals, weighted equally:** ship the product, and Nika learning .NET/C# and Azure deeply.
 - **Review:** Nika, helped by the reviewer agent. Every change is a pull request. Nothing is pushed to `main`.
-- **Current milestone:** M0 (foundation). Milestone map: `docs/playbook.md`.
+- **Current milestone:** M1 (first ticket sale); M0 is done. Slices and order: `docs/playbook.md`.
 
 ## 2. Build, run, test
 
@@ -34,7 +34,8 @@ dotnet ef database update --project src/Kernel/Kernel \
 dotnet build Platform.slnx                             # warnings (including code style) are errors
 dotnet test                                            # from the repo root; needs Docker (Testcontainers)
 dotnet format Platform.slnx --verify-no-changes        # CI fails on formatting drift
-dotnet run --project src/Host/Platform.Api             # http://localhost:5100/health/live and /health/ready
+dotnet run --project src/Host/Platform.Api             # http://localhost:5100/health/live and /health/ready;
+                                                       # other paths are 404 until a tenant owns the host 'localhost'
 docker build -t platform-api .                         # production image (non-root, port 8080)
 ```
 
@@ -162,12 +163,13 @@ Decided in `docs/adr/0003-tenant-isolation-ef-plus-rls.md`. The short version:
 ## 6. Hand-write boundary (critical)
 
 Nika writes these parts himself, for learning. **Do not implement them**: not as an example, not in
-comments, not in chat, not in a PR, unless Nika explicitly asks for a hint.
+comments, not in chat, not in a PR, unless Nika explicitly asks for a hint or hands a specific part
+over. A handover covers that part only.
 
 | Milestone | Nika hand-writes |
 |---|---|
-| M0 | `TenantResolutionMiddleware`, `TenantSessionInterceptor`, the RLS policy SQL for every tenant-owned table (the `AddRowLevelSecurity` migration and any follow-up policy migration) |
-| M1 | Hold concurrency, the payment state machine |
+| M0 (done) | `TenantResolutionMiddleware`, `TenantSessionInterceptor`, the RLS policy SQL for every tenant-owned table (the `AddRowLevelSecurity` migration and any follow-up policy migration) |
+| M1 | Hold concurrency, the payment state machine, the RLS policy SQL for new tenant-owned tables |
 | M2 | Offline check-in sync, duplicate-scan conflicts |
 | M3 | Rate limiting under load |
 | M4 | API and widget versioning |
