@@ -1,0 +1,19 @@
+@inject Organizer Organizer
+@{
+    var organizer = await Organizer.GetNameAsync(Context.RequestAborted);
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@ViewData["Title"] - @organizer</title>
+    <link rel="stylesheet" href="~/storefront.css">
+</head>
+<body>
+    <header><a href="/">@organizer</a></header>
+    <main>
+        @RenderBody()
+    </main>
+</body>
+</html>

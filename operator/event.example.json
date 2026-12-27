@@ -1,0 +1,33 @@
+{
+  "organizer": {
+    "slug": "demo",
+    "name": "Demo Organizer",
+    "hosts": ["localhost"]
+  },
+  "event": {
+    "slug": "summer-night",
+    "name": "Summer Night Concert",
+    "description": "An open-air evening of live music.\nDoors open one hour before the start.",
+    "performances": [
+      {
+        "startsAt": "2027-06-12T20:00",
+        "timeZone": "Asia/Tbilisi",
+        "venue": "Open Air Stage, Tbilisi",
+        "currency": "GEL",
+        "ticketTypes": [
+          { "name": "Standard", "priceMinor": 4500, "capacity": 300 },
+          { "name": "Student", "priceMinor": 2500, "capacity": 100 }
+        ]
+      },
+      {
+        "startsAt": "2027-06-13T20:00",
+        "timeZone": "Asia/Tbilisi",
+        "venue": "Open Air Stage, Tbilisi",
+        "currency": "GEL",
+        "ticketTypes": [
+          { "name": "Standard", "priceMinor": 4500, "capacity": 300 }
+        ]
+      }
+    ]
+  }
+}

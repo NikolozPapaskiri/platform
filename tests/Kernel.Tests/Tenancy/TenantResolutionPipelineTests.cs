@@ -1,5 +1,6 @@
 using System.Net;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Npgsql;
 using Platform.Kernel.Tenancy.Catalog;
 using Platform.Kernel.Tests.Support;
 
@@ -17,7 +18,7 @@ public sealed class TenantResolutionPipelineTests(TenancyDatabase database)
     [Fact]
     public async Task SuspendedTenantsHost_IsRefused_ButHealthProbesOnItAreNot()
     {
-        // 403 can only come from tenant resolution. (404 would prove nothing: no route is mapped yet.)
+        // 403 can only come from tenant resolution. (404 could also mean no such page.)
         using var factory = CreateHost();
 
         Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(factory, TenancyDatabase.SuspendedHost, "/"));
@@ -62,9 +63,53 @@ public sealed class TenantResolutionPipelineTests(TenancyDatabase database)
     [InlineData(".")]
     [InlineData("tickets.example:8080")]
     [InlineData("https://tickets.example")]
+    [InlineData("tickets.example\n")]
+    [InlineData("-tickets.example")]
+    [InlineData("xn--tickets-9xa.example")]
+    [InlineData("tickets.xn--node.example")]
+    [InlineData("ბილეთები.example")]
     public void HostsNoRequestCouldMatch_CannotBeStored(string host)
     {
         Assert.Throws<ArgumentException>(() => new TenantDomain(host, database.TenantA));
+    }
+
+    [Theory]
+    [InlineData("tickets.example", true)]
+    [InlineData("localhost", true)]
+    [InlineData("my-xn--tickets.example", true)]
+    [InlineData("xn--tickets-9xa.example", false)]
+    [InlineData("tickets.xn--node.example", false)]
+    [InlineData("Tickets.example", false)]
+    [InlineData("tickets.example.", false)]
+    [InlineData("tickets.example:8080", false)]
+    [InlineData("https://tickets.example", false)]
+    [InlineData("tickets example", false)]
+    [InlineData("tickets.example\n", false)]
+    [InlineData("-tickets.example", false)]
+    [InlineData("ბილეთები.example", false)]
+    [InlineData("", false)]
+    public async Task Database_AcceptsOnlyHostsInTheStoredForm(string host, bool accepted)
+    {
+        // Operators add hosts with SQL, past TenantDomain. Both must agree on what a host is, or one of
+        // them stores an address that answers 404 forever.
+        await using var owner = database.CreateOwnerDataSource();
+        await using var connection = await owner.OpenConnectionAsync(Ct);
+        await using var transaction = await connection.BeginTransactionAsync(Ct);
+        await using var insert = new NpgsqlCommand("INSERT INTO tenant_domains (host, tenant_id) VALUES ($1, $2)", connection, transaction);
+        insert.Parameters.Add(new NpgsqlParameter { Value = host });
+        insert.Parameters.Add(new NpgsqlParameter { Value = database.TenantA.Value });
+
+        var error = await Record.ExceptionAsync(() => insert.ExecuteNonQueryAsync(Ct));
+
+        if (accepted)
+        {
+            Assert.Null(error);
+            Assert.Equal(host, new TenantDomain(host, database.TenantA).Host);
+        }
+        else
+        {
+            Assert.Equal("ck_tenant_domains_host_normalized", Assert.IsType<PostgresException>(error).ConstraintName);
+        }
     }
 
     private WebApplicationFactory<Program> CreateHost() =>

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Platform.Api.Storefront;
 using Platform.Kernel;
 using Platform.Kernel.Contracts.Modules;
 using Platform.Kernel.Telemetry;
@@ -17,6 +18,10 @@ foreach (var module in modules)
 {
     module.Register(builder.Services, builder.Configuration);
 }
+
+// The first storefront: pages that only draw what the packs' read services return (ADR 0007).
+builder.Services.AddRazorPages();
+builder.Services.AddScoped<Organizer>();
 
 var app = builder.Build();
 
@@ -44,5 +49,8 @@ app.MapHealthChecks(readyPath, new HealthCheckOptions
 {
     Predicate = check => check.Tags.Contains(HealthTags.Ready),
 });
+
+app.MapStaticAssets();
+app.MapRazorPages().WithStaticAssets();
 
 app.Run();

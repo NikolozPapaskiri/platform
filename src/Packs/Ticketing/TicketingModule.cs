@@ -1,19 +1,19 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Platform.Kernel.Contracts.Modules;
+using Platform.Kernel.Contracts.Persistence;
+using Platform.Packs.Ticketing.Storefront;
 
 namespace Platform.Packs.Ticketing;
 
-/// <summary>
-/// Placeholder registration for the ticketing pack. It exists in M0 so host wiring and the
-/// architecture tests have a real pack to check; ticketing features arrive in M1.
-/// </summary>
+/// <summary>Event ticketing: what organizers sell and what buyers see of it.</summary>
 public sealed class TicketingModule : IModule
 {
     public string Name => "Ticketing";
 
     public void Register(IServiceCollection services, IConfiguration configuration)
     {
-        // Intentionally empty until M1.
+        services.AddEntityMappings(typeof(TicketingModule).Assembly);
+        services.AddScoped<PublishedEvents>();
     }
 }

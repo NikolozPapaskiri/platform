@@ -34,7 +34,7 @@ development) may become packs later on the same kernel; they are not built now.
 | 7 | Domain events through a transactional outbox and an in-process background worker, which processes one tenant at a time. | 0002, 0003 |
 | 8 | Tenant id on every log, trace, and metric (OpenTelemetry), plus the instance name. | 0003, 0006 |
 | 9 | Three identity populations: the instance owner (adds and manages organizers), organizer staff (OIDC, tenant-scoped roles, M1+), and buyers (guest checkout by default). | Settled; ADR due before the M2 dashboard, the first feature with a login |
-| 10 | Frontend (M1+): Next.js storefront and organizer dashboard in `/web`; embeddable widget in M4. | Settled; ADR due before M1 slice 2 |
+| 10 | Frontend: simple pages from the .NET app in M1, then a Next.js storefront and organizer dashboard in `/web` from M2; embeddable widget in M4. | 0007 (proposed) |
 | 11 | Hosting: Azure Container Apps + Azure Database for PostgreSQL Flexible Server, from M1, one set per instance. Small instances may share a PostgreSQL server, each with its own database. | Settled; ADR due before M1 slice 3 |
 | 12 | One deployment per instance, all built from one codebase into one image. Instances differ only by configuration, feature toggles, and enabled packs. Never forked code, and never a branch on a client's name. | 0006 |
 
@@ -76,7 +76,7 @@ Cut down on 2026-12-27 to the smallest thing that sells a ticket. Seated events 
 | # | Slice | Who |
 |---|---|---|
 | 1 | Pack storage: packs map entities into `PlatformDbContext`; migrations move to `Platform.Migrations` (ADR 0005). Foreign keys between tenant-owned tables include `tenant_id` | Agent (done) |
-| 2 | An organizer's published event, with general-admission ticket types, visible on its own host. Until the M2 dashboard, events are created by an operator script, not a login. The script adds hosts with SQL, so it needs a database check that they are normalised | Agent |
+| 2 | An organizer's published event, with general-admission ticket types, visible on its own host. Until the M2 dashboard, events are created by an operator script, not a login. The script adds hosts with SQL, so the database checks that they are normalised. Events have performances (date, venue) from the start | Agent (done) |
 | 3 | First Azure deployment of that small version, with the instance's settings (name, branding, enabled packs) | Agent, with Nika learning Azure |
 | 4 | Ticket holds that expire on time and cannot oversell | Agent |
 | 5 | Checkout and the payment state machine, against the provider's sandbox | **Nika** (state machine), agent (adapter) |
