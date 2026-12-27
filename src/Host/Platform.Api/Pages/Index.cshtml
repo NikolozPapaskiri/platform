@@ -1,0 +1,23 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Events";
+}
+<h1>Events</h1>
+@if (Model.Events.Count == 0)
+{
+    <p>No upcoming events.</p>
+}
+else
+{
+    <ul class="events">
+        @foreach (var item in Model.Events)
+        {
+            <li>
+                <h2><a asp-page="/Events/Details" asp-route-slug="@item.Slug">@item.Name</a></h2>
+                <p><time datetime="@DisplayText.MachineTime(item.StartsAt)">@DisplayText.Time(item.StartsAt)</time></p>
+                <p>@item.Venue</p>
+            </li>
+        }
+    </ul>
+}

@@ -1,0 +1,27 @@
+@page "/events/{slug}"
+@model Platform.Api.Pages.Events.DetailsModel
+@{
+    ViewData["Title"] = Model.Event.Name;
+}
+<h1>@Model.Event.Name</h1>
+@if (Model.Event.Description is { } description)
+{
+    <p class="description">@description</p>
+}
+@if (Model.Event.Performances.Count == 0)
+{
+    <p>This event is over.</p>
+}
+@foreach (var performance in Model.Event.Performances)
+{
+    <section>
+        <h2><time datetime="@DisplayText.MachineTime(performance.StartsAt)">@DisplayText.Time(performance.StartsAt)</time></h2>
+        <p>@performance.Venue</p>
+        <ul class="tickets">
+            @foreach (var ticketType in performance.TicketTypes)
+            {
+                <li><span>@ticketType.Name</span> <strong>@DisplayText.Price(ticketType.Price)</strong></li>
+            }
+        </ul>
+    </section>
+}

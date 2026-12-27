@@ -43,15 +43,27 @@ public sealed class PlatformDbContext(
     {
         modelBuilder.Entity<Tenant>(tenant =>
         {
+            tenant.ToTable(table =>
+            {
+                table.HasCheckConstraint("ck_tenants_slug_format", """slug COLLATE "C" ~ '^[a-z0-9]+(-[a-z0-9]+)*$'""");
+                table.HasCheckConstraint("ck_tenants_name_not_blank", "btrim(name) <> ''");
+            });
             tenant.HasKey(t => t.Id);
             tenant.Property(t => t.Id).ValueGeneratedNever();
             tenant.Property(t => t.Slug).HasMaxLength(63);
             tenant.HasIndex(t => t.Slug).IsUnique();
+            tenant.Property(t => t.Name).HasMaxLength(200);
             tenant.Property(t => t.Status).HasConversion<string>().HasMaxLength(16);
         });
 
         modelBuilder.Entity<TenantDomain>(domain =>
         {
+            // Hosts are also added with SQL, past TenantDomain's own check. One that is not in the stored
+            // form would match no request: the organizer's site would answer 404 with nothing to explain
+            // it. COLLATE "C" makes [a-z] mean the ASCII letters in every database.
+            domain.ToTable(table => table.HasCheckConstraint(
+                "ck_tenant_domains_host_normalized",
+                $"host COLLATE \"C\" ~ '{TenantDomain.HostPattern}'"));
             domain.HasKey(d => d.Host);
             domain.Property(d => d.Host).HasMaxLength(253); // longest valid DNS name
             domain.HasOne<Tenant>().WithMany().HasForeignKey(d => d.TenantId).OnDelete(DeleteBehavior.Restrict);

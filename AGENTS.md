@@ -35,9 +35,17 @@ dotnet build Platform.slnx                             # warnings (including cod
 dotnet test                                            # from the repo root; needs Docker (Testcontainers)
 dotnet format Platform.slnx --verify-no-changes        # CI fails on formatting drift
 dotnet run --project src/Host/Platform.Api             # http://localhost:5100/health/live and /health/ready;
-                                                       # other paths are 404 until a tenant owns the host 'localhost'
+                                                       # other paths are 404 until a tenant owns the host 'localhost' (next)
 docker build -t platform-api .                         # production image (non-root, port 8080)
 ```
+
+- **Publish an event** (no dashboard until M2). Copy `operator/event.example.json`, edit it, and run the
+  command below. The example gives an organizer the host `localhost`, so http://localhost:5100 then shows
+  its storefront. In Git Bash, put `MSYS_NO_PATHCONV=1` in front, or it rewrites the `/operator` paths.
+
+  ```bash
+  docker compose exec postgres psql -U platform_owner -d platform -v file=/operator/event.example.json -f /operator/publish-event.sql
+  ```
 
 - Host port **5433**, not 5432: the dev machine runs a native PostgreSQL on 5432.
 - **Two database roles** (ADR 0003): `platform_owner` owns the schema and is the only role that runs
@@ -49,7 +57,7 @@ docker build -t platform-api .                         # production image (non-r
 - New migration: `dotnet ef migrations add <Name> --project src/Host/Platform.Migrations`. Read the
   generated SQL (`dotnet ef migrations script --project src/Host/Platform.Migrations`) before committing.
   A migration that creates a tenant-owned table also gives it row-level security, as literal SQL
-  copied from `AddReceiptRowLevelSecurity`; contract test 6 fails without it.
+  copied from `AddTicketingEvents`; contract test 6 fails without it.
 - Local database credentials live in `docker-compose.yml`, `docker/postgres/init/`, and
   `appsettings.Development.json`. They belong to the throwaway local container only; every other
   environment supplies `ConnectionStrings__Platform` from environment variables or a secret store.
@@ -76,15 +84,17 @@ src/Kernel/Kernel.Contracts/   types packs may use (tenancy, domain events, IPay
 src/Kernel/Kernel/             Tenancy, Persistence, Outbox, Telemetry implementations
 src/Packs/<Pack>/              one project per vertical (Ticketing first)
 src/Host/Platform.Migrations/  the database schema: every migration, for the Kernel and all packs
-src/Host/Platform.Api/         composition root: wires kernel + packs, health endpoints
+src/Host/Platform.Api/         composition root: wires kernel + packs, health endpoints, and the M1 storefront
+                               pages (ADR 0007), which only format what pack read services return
+operator/                      scripts an operator runs until there is a dashboard
 tests/Architecture.Tests/      dependency rules, enforced in CI
 tests/Kernel.Tests/            unit + integration (Testcontainers PostgreSQL)
 tests/<Pack>.Tests/
 docs/adr/                      architecture decision records
 docs/hand-write/               learning guides for the parts Nika writes himself
 docker/postgres/init/          local and test database roles (platform_app)
-web/                           reserved for M1; no frontend exists in M0
-infra/                         reserved for M1 (Azure infrastructure as code)
+web/                           reserved for M2 (Next.js, ADR 0007)
+infra/                         reserved for M1 slice 3 (Azure infrastructure as code)
 ```
 
 Root namespace `Platform` (assemblies `Platform.Kernel`, `Platform.Packs.Ticketing`, ...).
@@ -143,6 +153,9 @@ Decided in `docs/adr/0003-tenant-isolation-ef-plus-rls.md`. The short version:
   entities with `IEntityTypeConfiguration<T>` classes in `Platform.Packs.<Pack>.Persistence`, declares
   them with `services.AddEntityMappings(assembly)` in `IModule.Register`, and works through EF Core's
   `DbContext` type from its scope. Never a pack `DbContext`. `Platform.Migrations` creates the tables.
+- **A pack's tables start with the pack's name** (`ticketing_events`), because all packs share one schema.
+- Rules that data must never break are database check constraints as well: scripts write with SQL,
+  past the domain code.
 - **A foreign key between tenant-owned tables includes `TenantId`** (enforced by an architecture test).
   PostgreSQL checks foreign keys without row-level security, so a key on the id alone would accept
   another tenant's row.

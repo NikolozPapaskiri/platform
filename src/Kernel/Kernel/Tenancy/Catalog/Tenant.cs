@@ -12,14 +12,17 @@ public sealed class Tenant
     private Tenant()
     {
         Slug = string.Empty;
+        Name = string.Empty;
     }
 
-    public Tenant(TenantId id, string slug, TenantStatus status, DateTimeOffset createdAt)
+    public Tenant(TenantId id, string slug, string name, TenantStatus status, DateTimeOffset createdAt)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(slug);
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
         Id = id;
         Slug = slug;
+        Name = name;
         Status = status;
         CreatedAt = createdAt;
     }
@@ -28,6 +31,9 @@ public sealed class Tenant
 
     /// <summary>Stable, URL-safe short name, unique across the platform.</summary>
     public string Slug { get; private set; }
+
+    /// <summary>The organizer's name as buyers see it on the storefront.</summary>
+    public string Name { get; private set; }
 
     public TenantStatus Status { get; private set; }
 

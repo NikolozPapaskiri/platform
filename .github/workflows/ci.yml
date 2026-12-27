@@ -66,12 +66,11 @@ jobs:
       - name: Architecture tests
         run: dotnet test --project tests/Architecture.Tests --no-build -c Release
 
-      - name: Unit tests
+      # Both start real PostgreSQL containers through Testcontainers; the ubuntu runner provides Docker.
+      - name: Ticketing tests
         run: dotnet test --project tests/Ticketing.Tests --no-build -c Release
 
-      # Kernel.Tests starts real PostgreSQL containers through Testcontainers; the ubuntu runner
-      # provides Docker.
-      - name: Integration tests
+      - name: Kernel tests
         run: dotnet test --project tests/Kernel.Tests --no-build -c Release
 
   secrets:

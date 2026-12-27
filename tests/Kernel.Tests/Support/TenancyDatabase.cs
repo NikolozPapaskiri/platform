@@ -68,9 +68,9 @@ public sealed class TenancyDatabase : IAsyncLifetime
             await owner.Database.MigrateAsync();
 
             owner.Tenants.AddRange(
-                new Tenant(TenantA, "tenant-a", TenantStatus.Active, DateTimeOffset.UtcNow),
-                new Tenant(TenantB, "tenant-b", TenantStatus.Active, DateTimeOffset.UtcNow),
-                new Tenant(SuspendedTenant, "suspended", TenantStatus.Suspended, DateTimeOffset.UtcNow));
+                new Tenant(TenantA, "tenant-a", "Tenant A", TenantStatus.Active, DateTimeOffset.UtcNow),
+                new Tenant(TenantB, "tenant-b", "Tenant B", TenantStatus.Active, DateTimeOffset.UtcNow),
+                new Tenant(SuspendedTenant, "suspended", "Suspended", TenantStatus.Suspended, DateTimeOffset.UtcNow));
             owner.TenantDomains.AddRange(
                 new TenantDomain(TenantAHost, TenantA),
                 new TenantDomain(TenantBHost, TenantB),
@@ -121,7 +121,7 @@ public sealed class TenancyDatabase : IAsyncLifetime
     {
         var tenant = TenantId.New();
         await using var owner = CreateOwnerContext();
-        owner.Tenants.Add(new Tenant(tenant, "t-" + tenant.Value.ToString("N"), TenantStatus.Active, DateTimeOffset.UtcNow));
+        owner.Tenants.Add(new Tenant(tenant, "t-" + tenant.Value.ToString("N"), "Test tenant", TenantStatus.Active, DateTimeOffset.UtcNow));
         await owner.SaveChangesAsync();
         return tenant;
     }

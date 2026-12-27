@@ -1,0 +1,42 @@
+/* Colours are variables so an instance's branding can replace them without touching the rules. */
+:root {
+    color-scheme: light dark;
+    --accent: light-dark(#1d4ed8, #93b4ff);
+    --surface: light-dark(#ffffff, #15171c);
+    --text: light-dark(#1a1d23, #e8eaee);
+    --muted: light-dark(#565d6b, #a5adba);
+    --line: light-dark(#dfe3ea, #2c313a);
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: var(--surface);
+    color: var(--text);
+    font: 1rem/1.5 system-ui, sans-serif;
+}
+
+header, main {
+    max-width: 44rem;
+    margin: 0 auto;
+    padding: 1rem;
+}
+
+header { border-bottom: 1px solid var(--line); }
+header a { color: inherit; font-weight: 600; text-decoration: none; }
+main a { color: var(--accent); }
+
+h1 { font-size: 2rem; line-height: 1.2; }
+h2 { margin: 0; font-size: 1.15rem; }
+h1, h2, p, li { overflow-wrap: anywhere; }
+
+.description { white-space: pre-line; }
+
+ul { list-style: none; margin: 0; padding: 0; }
+section, .events li { padding: 1.25rem 0; border-top: 1px solid var(--line); }
+section p, .events p { margin: .25rem 0 0; color: var(--muted); }
+
+.tickets { margin-top: .75rem; }
+.tickets li { display: flex; justify-content: space-between; gap: 1rem; padding: .5rem 0; }
+.tickets strong { white-space: nowrap; }

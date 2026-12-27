@@ -27,10 +27,7 @@ public sealed class PackDomainRuleTests
     public void PackDomainCode_DoesNotDependOnEfCoreOrAspNetCore()
     {
         var rule = Types(true).That().ResideInNamespaceMatching(PackDomainNamespace)
-            .Should().NotDependOnAnyTypesThat().ResideInNamespaceMatching(ForbiddenFrameworks)
-            // TODO(M1): remove once the first pack has domain types. M0 packs have none, and without
-            // this flag ArchUnitNET fails a rule that matches no types.
-            .WithoutRequiringPositiveResults();
+            .Should().NotDependOnAnyTypesThat().ResideInNamespaceMatching(ForbiddenFrameworks);
 
         rule.Check(_packs);
     }
