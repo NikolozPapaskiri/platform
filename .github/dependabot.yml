@@ -1,15 +1,18 @@
 # Dependency update pull requests, gated by CI like any other change. Lessons carried over from
 # the previous repository:
-#  - Grouped per ecosystem: a week's updates arrive as one reviewable PR, not a dozen.
+#  - Grouped per ecosystem, once a month: weekly PRs piled up unmerged. In between, CI scans
+#    NuGet packages for known vulnerabilities, but only when a pull request or a push to main runs it.
+#    Dependabot's separate security updates are a repository setting, off as of 2026-12-27.
 #  - Major versions are ignored except for GitHub Actions. A major bump (EF Core, Npgsql,
-#    PostgreSQL, the SDK) is deliberate upgrade work, not an automated PR. Security fixes still
+#    PostgreSQL, the SDK) is deliberate upgrade work, not an automated PR. Most fixes still
 #    arrive as minor and patch updates. Action majors are how deprecations get fixed.
+#  - global.json is not listed: each SDK bump forces a local install, so it is raised by hand.
 version: 2
 updates:
   - package-ecosystem: nuget
     directory: "/" # Directory.Packages.props (central package management) and dotnet-tools.json
     schedule:
-      interval: weekly
+      interval: monthly
     open-pull-requests-limit: 5
     groups:
       nuget:
@@ -18,18 +21,10 @@ updates:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
 
-  - package-ecosystem: dotnet-sdk
-    directory: "/" # global.json
-    schedule:
-      interval: weekly
-    ignore:
-      - dependency-name: "*"
-        update-types: ["version-update:semver-major"]
-
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
-      interval: weekly
+      interval: monthly
     open-pull-requests-limit: 3
     groups:
       github-actions:
@@ -38,7 +33,7 @@ updates:
   - package-ecosystem: docker
     directory: "/" # Dockerfile base images
     schedule:
-      interval: weekly
+      interval: monthly
     open-pull-requests-limit: 3
     groups:
       docker:
@@ -50,7 +45,7 @@ updates:
   - package-ecosystem: docker-compose
     directory: "/" # docker-compose.yml (local PostgreSQL)
     schedule:
-      interval: weekly
+      interval: monthly
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
