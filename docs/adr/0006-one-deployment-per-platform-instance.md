@@ -66,7 +66,8 @@ Terms used from here on:
 - **Migrations must be safe while instances upgrade one by one:** every schema change is
   backward-compatible with the previous release (expand first, contract in a later release).
 - **Infrastructure (M1):** the Azure infrastructure-as-code takes an instance's parameters (name,
-  domains, enabled packs, sizes), so a new instance is one command. Each instance has its own
+  domains, enabled packs, sizes), so a new instance is one command (built when a second client exists;
+  see the playbook). Each instance has its own
   Key Vault secrets. Instance settings live in the repository, except secrets.
 - **Identity ADR (M1):** now covers three populations (instance owner, organizer staff, buyers),
   not two.

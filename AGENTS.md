@@ -136,8 +136,8 @@ Decided in `docs/adr/0003-tenant-isolation-ef-plus-rls.md`. The short version:
   ADR 0005 is built.
 - **Pack storage (ADR 0005, accepted, not built yet):** one Kernel-owned `PlatformDbContext`; packs
   contribute `IEntityTypeConfiguration<T>` classes, and migrations move to `Platform.Migrations`.
-  That move is the first M1 PR. Do not add pack entities or migrations before it, and never a pack
-  `DbContext`.
+  That move is the first M1 PR. Do not add pack entities or pack migrations before it, and never a
+  pack `DbContext`.
 - Events are records of ids and values (JSON), never entities.
 
 ### Money and payments (ADR 0004)

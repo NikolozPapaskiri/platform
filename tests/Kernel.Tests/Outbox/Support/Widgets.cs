@@ -46,7 +46,7 @@ public sealed record WidgetRenamed(Guid WidgetId, string Name) : IDomainEvent
 
 /// <summary>
 /// A second tenant-aware context that maps the outbox tables (so its events commit with its changes)
-/// without owning their schema. How real pack contexts get this is an open M1 decision (AGENTS.md).
+/// without owning their schema. Test-only: packs never get their own context (ADR 0005).
 /// </summary>
 public sealed class WidgetDbContext(DbContextOptions<WidgetDbContext> options, ITenantContext tenantContext)
     : TenantAwareDbContext(options, tenantContext)

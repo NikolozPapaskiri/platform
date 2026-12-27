@@ -33,9 +33,9 @@ development) may become packs later on the same kernel; they are not built now.
 | 6 | Payments go directly to each organizer's merchant account through a hosted payment page. The platform never touches card data or holds funds. Per-tenant gateway credentials in Azure Key Vault (M1+). Tickets are issued only after the gateway status call confirms payment. | 0004 |
 | 7 | Domain events through a transactional outbox and an in-process background worker, which processes one tenant at a time. | 0002, 0003 |
 | 8 | Tenant id on every log, trace, and metric (OpenTelemetry), plus the instance name. | 0003, 0006 |
-| 9 | Three identity populations: the instance owner (adds and manages organizers), organizer staff (OIDC, tenant-scoped roles, M1+), and buyers (guest checkout by default). | Settled; ADR due in M1 |
-| 10 | Frontend (M1+): Next.js storefront and organizer dashboard in `/web`; embeddable widget in M4. | Settled; ADR due in M1 |
-| 11 | Hosting: Azure Container Apps + Azure Database for PostgreSQL Flexible Server, from M1, one set per instance. Small instances may share a PostgreSQL server, each with its own database. | Settled; ADR due in M1 |
+| 9 | Three identity populations: the instance owner (adds and manages organizers), organizer staff (OIDC, tenant-scoped roles, M1+), and buyers (guest checkout by default). | Settled; ADR due before the M2 dashboard, the first feature with a login |
+| 10 | Frontend (M1+): Next.js storefront and organizer dashboard in `/web`; embeddable widget in M4. | Settled; ADR due before M1 slice 2 |
+| 11 | Hosting: Azure Container Apps + Azure Database for PostgreSQL Flexible Server, from M1, one set per instance. Small instances may share a PostgreSQL server, each with its own database. | Settled; ADR due before M1 slice 3 |
 | 12 | One deployment per instance, all built from one codebase into one image. Instances differ only by configuration, feature toggles, and enabled packs. Never forked code, and never a branch on a client's name. | 0006 |
 
 Changing any of these needs a new ADR, proposed and approved before the code changes.
@@ -76,9 +76,9 @@ Cut down on 2026-12-27 to the smallest thing that sells a ticket. Seated events 
 | # | Slice | Who |
 |---|---|---|
 | 1 | Pack storage: packs map entities into `PlatformDbContext`; migrations move to `Platform.Migrations` (ADR 0005) | Agent |
-| 2 | An organizer's published event, with general-admission ticket types, visible on its own host | Agent |
+| 2 | An organizer's published event, with general-admission ticket types, visible on its own host. Until the M2 dashboard, events are created by an operator script, not a login | Agent, except the row-level security SQL for the new tables: **Nika** |
 | 3 | First Azure deployment of that small version, with the instance's settings (name, branding, enabled packs) | Agent, with Nika learning Azure |
-| 4 | Ticket holds that expire on time and cannot oversell: the database is the last guard | **Nika** |
+| 4 | Ticket holds that expire on time and cannot oversell | **Nika** |
 | 5 | Checkout and the payment state machine, against the provider's sandbox | **Nika** (state machine), agent (adapter) |
 | 6 | Ticket with QR code by email | Agent |
 

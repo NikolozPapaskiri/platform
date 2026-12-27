@@ -1,8 +1,8 @@
 # Dependency update pull requests, gated by CI like any other change. Lessons carried over from
 # the previous repository:
-#  - Grouped per ecosystem, once a month: weekly PRs piled up unmerged. In between, CI's
-#    vulnerable-package scan fails on any known advisory. (Dependabot's separate security updates are
-#    a repository setting, off as of 2026-12-27.)
+#  - Grouped per ecosystem, once a month: weekly PRs piled up unmerged. In between, CI scans
+#    NuGet packages for known vulnerabilities, but only when a pull request or a push to main runs it.
+#    Dependabot's separate security updates are a repository setting, off as of 2026-12-27.
 #  - Major versions are ignored except for GitHub Actions. A major bump (EF Core, Npgsql,
 #    PostgreSQL, the SDK) is deliberate upgrade work, not an automated PR. Most fixes still
 #    arrive as minor and patch updates. Action majors are how deprecations get fixed.
