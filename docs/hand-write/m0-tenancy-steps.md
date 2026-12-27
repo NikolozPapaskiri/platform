@@ -1,5 +1,8 @@
 # M0 hand-write, step by step
 
+> Finished, and kept for study. The migrations have since moved from `src/Kernel/Kernel/Persistence` to
+> `src/Host/Platform.Migrations` (ADR 0005); use that project in the `dotnet ef` commands below.
+
 The companion to [`m0-tenancy.md`](m0-tenancy.md), which lists what each piece must guarantee,
 the concepts, and the pitfalls. This file is the path through it, in order: what to do at each
 step, why, which API or SQL feature does it, how to check it worked, and what usually goes wrong.

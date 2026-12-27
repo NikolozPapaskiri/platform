@@ -5,10 +5,10 @@ namespace Platform.Kernel.Contracts.Events;
 /// </summary>
 /// <remarks>
 /// Delivery is at least once. The dispatcher records a receipt when a handler succeeds and skips that
-/// handler on redelivery. Only the Kernel's own database work commits in the same transaction as that
-/// receipt today; packs join it once pack storage (ADR 0005) is built. Until then, treat every
-/// effect of a handler as possibly repeated, and use <see cref="DomainEventContext.MessageId"/> as
-/// its idempotency key.
+/// handler on redelivery. Database work done through EF Core's <c>DbContext</c> from the handler's scope
+/// commits in the same transaction as that receipt. Treat every other effect (an email, a call to
+/// another service) as possibly repeated, and use <see cref="DomainEventContext.MessageId"/> as its
+/// idempotency key.
 /// </remarks>
 public interface IDomainEventHandler<in TEvent>
     where TEvent : IDomainEvent

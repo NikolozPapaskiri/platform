@@ -4,6 +4,7 @@ using Platform.Architecture.Tests.Support;
 using Platform.Kernel.Contracts.Tenancy;
 using Platform.Kernel.Persistence;
 using Platform.Kernel.Tenancy;
+using Platform.Migrations;
 
 namespace Platform.Architecture.Tests;
 
@@ -59,6 +60,41 @@ public sealed class TenancyRuleTests
     }
 
     [Fact]
+    public void EveryPackEntity_IsTenantOwned()
+    {
+        // The rules above look for ITenantOwned or a TenantId. An entity with neither would pass them
+        // all, with no filter, no write check, and no row-level security. An owned type stored in its
+        // owner's table is part of that row, so it is covered by the owner.
+        var unowned = CreateContexts()
+            .SelectMany(context => context.Model.GetEntityTypes())
+            .Where(type => type.ClrType.Assembly != typeof(PlatformDbContext).Assembly || type.HasSharedClrType)
+            .Where(type => !typeof(ITenantOwned).IsAssignableFrom(type.ClrType))
+            .Where(type => !(type.FindOwnership() is { } owner && type.GetTableName() == owner.PrincipalEntityType.GetTableName()))
+            .Select(type => type.Name)
+            .ToList();
+
+        Assert.Empty(unowned);
+    }
+
+    [Fact]
+    public void ForeignKeysBetweenTenantOwnedTables_IncludeTheTenant()
+    {
+        // PostgreSQL checks foreign keys without row-level security. A key on the id alone would let a
+        // bug attach one tenant's row to another tenant's; with the tenant in it, no such row exists.
+        var keys = CreateContexts()
+            .SelectMany(context => context.Model.GetEntityTypes())
+            .SelectMany(type => type.GetForeignKeys())
+            .Where(key => typeof(ITenantOwned).IsAssignableFrom(key.DeclaringEntityType.ClrType) &&
+                          typeof(ITenantOwned).IsAssignableFrom(key.PrincipalEntityType.ClrType))
+            .ToList();
+
+        Assert.NotEmpty(keys);
+        Assert.All(keys, key => Assert.Contains(
+            key.Properties.Zip(key.PrincipalKey.Properties),
+            pair => pair is { First.Name: nameof(ITenantOwned.TenantId), Second.Name: nameof(ITenantOwned.TenantId) }));
+    }
+
+    [Fact]
     public void EveryEntityWithATenantId_IsTenantOwnedOrMarkedAsCatalog()
     {
         // The dangerous mistake is an entity that has a TenantId column but forgot ITenantOwned: it
@@ -107,16 +143,15 @@ public sealed class TenancyRuleTests
         Assert.Empty(violations);
     }
 
-    /// <summary>Every type in the application's own code: the Kernel, the host, and every pack.</summary>
+    /// <summary>Every type in the application's own code: the Kernel, the host, the migrations, and every pack.</summary>
     private static IEnumerable<Type> CodeTypes() =>
-        new[] { typeof(PlatformDbContext).Assembly, Assembly.Load(new AssemblyName(Solution.HostAssembly)) }
+        new[] { typeof(PlatformDbContext).Assembly, typeof(PlatformMigrations).Assembly, Assembly.Load(new AssemblyName(Solution.HostAssembly)) }
             .Concat(Solution.PackAssemblies)
             .SelectMany(assembly => assembly.GetTypes());
 
     private static IEnumerable<TenantAwareDbContext> CreateContexts()
     {
-        yield return new PlatformDbContext(
-            new DbContextOptionsBuilder<PlatformDbContext>().UseNpgsql("Host=localhost").Options,
-            new TenantContext());
+        // The migrations' context: the Kernel's entities and every pack's.
+        yield return PlatformMigrations.CreateContext("Host=localhost");
     }
 }

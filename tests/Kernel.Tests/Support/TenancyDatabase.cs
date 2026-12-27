@@ -4,8 +4,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Platform.Kernel.Contracts.Tenancy;
 using Platform.Kernel.Persistence;
-using Platform.Kernel.Tenancy;
 using Platform.Kernel.Tenancy.Catalog;
+using Platform.Migrations;
 using Testcontainers.PostgreSql;
 
 namespace Platform.Kernel.Tests.Support;
@@ -99,11 +99,18 @@ public sealed class TenancyDatabase : IAsyncLifetime
             await receipt.ExecuteNonQueryAsync();
         }
 
-        // A tenant-owned table for a test-only entity that raises domain events (see WidgetDbContext).
+        // A tenant-owned table for a test-only entity that raises domain events (see WidgetConfiguration).
         // Created by the owner, so the application role gets access through default privileges.
         await using var widgets = dataSource.CreateCommand(
             "CREATE TABLE test_widgets (id uuid PRIMARY KEY, tenant_id uuid NOT NULL, name text NOT NULL)");
         await widgets.ExecuteNonQueryAsync();
+
+        // The same for a parent and its children (see Crate), with the foreign key pack tables use.
+        await using var crates = dataSource.CreateCommand(
+            "CREATE TABLE test_crates (id uuid PRIMARY KEY, tenant_id uuid NOT NULL, UNIQUE (tenant_id, id)); " +
+            "CREATE TABLE test_crate_items (id uuid PRIMARY KEY, tenant_id uuid NOT NULL, crate_id uuid NOT NULL, name text NOT NULL, " +
+            "FOREIGN KEY (tenant_id, crate_id) REFERENCES test_crates (tenant_id, id))");
+        await crates.ExecuteNonQueryAsync();
     }
 
     /// <summary>
@@ -157,7 +164,7 @@ public sealed class TenancyDatabase : IAsyncLifetime
     public NpgsqlDataSource CreateOwnerDataSource() => NpgsqlDataSource.Create(OwnerConnectionString);
 
     private PlatformDbContext CreateOwnerContext() =>
-        new(new DbContextOptionsBuilder<PlatformDbContext>().UseNpgsql(OwnerConnectionString).Options, new TenantContext());
+        PlatformMigrations.CreateContext(OwnerConnectionString);
 }
 
 [CollectionDefinition(Name)]

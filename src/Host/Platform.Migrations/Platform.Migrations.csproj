@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The database schema of the whole platform: the Kernel's tables and every pack's. It sits beside
+       the host, not in the Kernel, because it must reference every pack and the Kernel never may
+       (ADR 0005). The host does not reference it: the application never migrates its own database. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\Kernel\Kernel\Kernel.csproj" />
+    <ProjectReference Include="..\..\Packs\Ticketing\Packs.Ticketing.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- `dotnet ef` loads this library as its own startup project, which needs the shared framework the
+         Kernel uses. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

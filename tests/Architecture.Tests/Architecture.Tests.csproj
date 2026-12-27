@@ -9,6 +9,7 @@
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="TngTech.ArchUnitNET.xUnitV3" />
     <ProjectReference Include="..\..\src\Host\Platform.Api\Platform.Api.csproj" />
+    <ProjectReference Include="..\..\src\Host\Platform.Migrations\Platform.Migrations.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Platform.Kernel.Persistence.Migrations
+namespace Platform.Migrations
 {
     /// <inheritdoc />
     public partial class AddOutboxDispatching : Migration

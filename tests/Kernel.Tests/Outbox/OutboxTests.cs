@@ -7,9 +7,9 @@ using Microsoft.Extensions.Time.Testing;
 using Npgsql;
 using OpenTelemetry.Logs;
 using Platform.Kernel.Contracts.Events;
+using Platform.Kernel.Contracts.Persistence;
 using Platform.Kernel.Contracts.Tenancy;
 using Platform.Kernel.Outbox;
-using Platform.Kernel.Persistence;
 using Platform.Kernel.Telemetry;
 using Platform.Kernel.Tenancy;
 using Platform.Kernel.Tests.Outbox.Support;
@@ -41,9 +41,9 @@ public sealed class OutboxTests(TenancyDatabase database)
 
         await RunAsAsync(services, tenant, async scope =>
         {
-            var db = scope.GetRequiredService<WidgetDbContext>();
+            var db = scope.GetRequiredService<DbContext>();
             saved = new Widget(widgetId, "first");
-            db.Widgets.Add(saved);
+            db.Set<Widget>().Add(saved);
             await db.SaveChangesAsync(Ct);
         });
 
@@ -63,9 +63,9 @@ public sealed class OutboxTests(TenancyDatabase database)
 
         await RunAsAsync(services, tenant, async scope =>
         {
-            var db = scope.GetRequiredService<WidgetDbContext>();
+            var db = scope.GetRequiredService<DbContext>();
             await using var transaction = await db.Database.BeginTransactionAsync(Ct);
-            db.Widgets.Add(new Widget(widgetId, "never"));
+            db.Set<Widget>().Add(new Widget(widgetId, "never"));
             await db.SaveChangesAsync(Ct);
             await transaction.RollbackAsync(Ct);
         });
@@ -84,8 +84,8 @@ public sealed class OutboxTests(TenancyDatabase database)
 
         await RunAsAsync(services, tenant, async scope =>
         {
-            var db = scope.GetRequiredService<WidgetDbContext>();
-            db.Widgets.Add(new Widget(widgetId, "duplicate key"));
+            var db = scope.GetRequiredService<DbContext>();
+            db.Set<Widget>().Add(new Widget(widgetId, "duplicate key"));
             await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(Ct));
         });
 
@@ -475,15 +475,13 @@ public sealed class OutboxTests(TenancyDatabase database)
     {
         var tenant = await database.CreateTenantAsync();
         await using var services = database.CreateServices(configure: s =>
-            s.AddDbContext<WidgetDbContext>((sp, o) => o
-                .UseNpgsql(sp.GetRequiredService<NpgsqlDataSource>())
-                .AddInterceptors(sp.GetRequiredService<TenantSessionInterceptor>())));
+            s.AddEntityMappings(typeof(WidgetConfiguration).Assembly));
         var widgetId = Guid.CreateVersion7();
 
         await RunAsAsync(services, tenant, async scope =>
         {
-            var db = scope.GetRequiredService<WidgetDbContext>();
-            db.Widgets.Add(new Widget(widgetId, "undeclared event"));
+            var db = scope.GetRequiredService<DbContext>();
+            db.Set<Widget>().Add(new Widget(widgetId, "undeclared event"));
             await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync(Ct));
         });
 
@@ -517,11 +515,7 @@ public sealed class OutboxTests(TenancyDatabase database)
 
             services.AddSingleton(_log);
             services.AddSingleton<TimeProvider>(_time);
-            // Like PlatformDbContext, the test context must tell PostgreSQL the tenant, or row-level
-            // security rejects the outbox rows it writes.
-            services.AddDbContext<WidgetDbContext>((sp, options) => options
-                .UseNpgsql(sp.GetRequiredService<NpgsqlDataSource>())
-                .AddInterceptors(sp.GetRequiredService<TenantSessionInterceptor>()));
+            services.AddEntityMappings(typeof(WidgetConfiguration).Assembly);
             services.AddDomainEvent<WidgetRenamed>(WidgetRenamed.EventName);
             services.AddDomainEventHandler<WidgetRenamed, RecordingHandler>();
             if (withFlakyHandler)
@@ -552,8 +546,8 @@ public sealed class OutboxTests(TenancyDatabase database)
     private static Task CreateWidgetAsync(IServiceProvider services, TenantId tenant, Guid? id = null) =>
         RunAsAsync(services, tenant, async scope =>
         {
-            var db = scope.GetRequiredService<WidgetDbContext>();
-            db.Widgets.Add(new Widget(id ?? Guid.CreateVersion7(), "widget"));
+            var db = scope.GetRequiredService<DbContext>();
+            db.Set<Widget>().Add(new Widget(id ?? Guid.CreateVersion7(), "widget"));
             await db.SaveChangesAsync(Ct);
         });
 

@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Platform.Kernel.Persistence.Migrations
+namespace Platform.Migrations
 {
     /// <summary>
     /// Adds PostgreSQL Row-Level Security (RLS)  for the outbox_messages table.

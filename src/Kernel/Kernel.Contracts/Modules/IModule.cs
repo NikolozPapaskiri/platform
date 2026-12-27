@@ -13,5 +13,11 @@ public interface IModule
     string Name { get; }
 
     /// <summary>Adds the module's services. Runs once, before the application is built.</summary>
+    /// <remarks>
+    /// It also runs with an <b>empty</b> configuration when migrations are generated and applied. So
+    /// declare entity mappings and events unconditionally, never behind a setting (its tables would not
+    /// exist), and read settings through options when they are used, not here (a missing one would break
+    /// the migrations).
+    /// </remarks>
     void Register(IServiceCollection services, IConfiguration configuration);
 }

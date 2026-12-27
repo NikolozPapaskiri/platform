@@ -9,18 +9,18 @@ using Platform.Kernel.Persistence;
 
 #nullable disable
 
-namespace Platform.Kernel.Persistence.Migrations
+namespace Platform.Migrations
 {
     [DbContext(typeof(PlatformDbContext))]
-    [Migration("20260926200202_AddOutboxDispatching")]
-    partial class AddOutboxDispatching
+    [Migration("20261227140505_AddTenantToReceiptForeignKey")]
+    partial class AddTenantToReceiptForeignKey
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.12")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -50,6 +50,9 @@ namespace Platform.Kernel.Persistence.Migrations
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_outbox_handler_receipts_tenant_id");
+
+                    b.HasIndex("TenantId", "MessageId")
+                        .HasDatabaseName("ix_outbox_handler_receipts_tenant_id_message_id");
 
                     b.ToTable("outbox_handler_receipts", null, t =>
                         {
@@ -120,6 +123,9 @@ namespace Platform.Kernel.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_outbox_messages");
 
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_outbox_messages_tenant_id_id");
+
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_outbox_messages_tenant_id");
 
@@ -189,10 +195,11 @@ namespace Platform.Kernel.Persistence.Migrations
                 {
                     b.HasOne("Platform.Kernel.Outbox.OutboxMessage", null)
                         .WithMany()
-                        .HasForeignKey("MessageId")
+                        .HasForeignKey("TenantId", "MessageId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
-                        .HasConstraintName("fk_outbox_handler_receipts_outbox_messages_message_id");
+                        .HasConstraintName("fk_outbox_handler_receipts_outbox_messages_tenant_id_message_id");
                 });
 
             modelBuilder.Entity("Platform.Kernel.Tenancy.Catalog.TenantDomain", b =>

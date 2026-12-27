@@ -102,9 +102,14 @@ public sealed class TenantAwareDbContextTests(TenancyDatabase database)
         {
             var db = scope.GetRequiredService<PlatformDbContext>();
             var message = await db.OutboxMessages.SingleAsync(m => m.Id == id, Ct);
-            db.Entry(message).Property(m => m.TenantId).CurrentValue = database.TenantB;
 
-            await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync(Ct));
+            // Refused by EF Core itself: the tenant is part of the key receipts point at. For entities
+            // where it is not, our own check refuses it (see PackStorageTests).
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            {
+                db.Entry(message).Property(m => m.TenantId).CurrentValue = database.TenantB;
+                return db.SaveChangesAsync(Ct);
+            });
         });
 
         Assert.Equal(database.TenantA.Value, await StoredTenantOfAsync(id));
@@ -122,8 +127,8 @@ public sealed class TenantAwareDbContextTests(TenancyDatabase database)
         {
             var db = scope.GetRequiredService<PlatformDbContext>();
             var forged = new OutboxMessage(victim, "Forged", "{}", DateTimeOffset.UtcNow);
-            db.OutboxMessages.Update(forged);
             ClaimTenant(db, forged, database.TenantA);
+            db.OutboxMessages.Update(forged);
 
             await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => db.SaveChangesAsync(Ct));
         });
@@ -141,8 +146,8 @@ public sealed class TenantAwareDbContextTests(TenancyDatabase database)
         {
             var db = scope.GetRequiredService<PlatformDbContext>();
             var forged = new OutboxMessage(victim, "Forged", "{}", DateTimeOffset.UtcNow);
-            db.OutboxMessages.Remove(forged);
             ClaimTenant(db, forged, database.TenantA);
+            db.OutboxMessages.Remove(forged);
 
             await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => db.SaveChangesAsync(Ct));
         });
@@ -225,9 +230,7 @@ public sealed class TenantAwareDbContextTests(TenancyDatabase database)
 
     private static void ClaimTenant(PlatformDbContext db, OutboxMessage message, TenantId tenant)
     {
-        var tenantId = db.Entry(message).Property(m => m.TenantId);
-        tenantId.CurrentValue = tenant;
-        tenantId.OriginalValue = tenant;
+        db.Entry(message).Property(m => m.TenantId).CurrentValue = tenant;
     }
 
     private async Task<Guid?> StoredTenantOfAsync(Guid id)

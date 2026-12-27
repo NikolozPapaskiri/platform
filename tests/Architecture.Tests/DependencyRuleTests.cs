@@ -1,6 +1,7 @@
 using Platform.Architecture.Tests.Support;
 using Platform.Kernel;
 using Platform.Kernel.Contracts.Modules;
+using Platform.Migrations;
 
 namespace Platform.Architecture.Tests;
 
@@ -49,6 +50,33 @@ public sealed class DependencyRuleTests
 
         Assert.Contains(packName, hostReferences);
         Assert.Contains(Solution.PackAssemblies, assembly => assembly.GetName().Name == "Platform." + packName);
+    }
+
+    [Fact]
+    public void EveryPackModule_IsInTheMigrations()
+    {
+        // A pack missing here would work until its first query against a table nobody created.
+        var modules = Solution.PackAssemblies
+            .SelectMany(assembly => assembly.GetTypes())
+            .Where(type => type is { IsAbstract: false } && typeof(IModule).IsAssignableFrom(type))
+            .ToHashSet();
+
+        Assert.NotEmpty(modules);
+        Assert.Equal(modules, PlatformMigrations.Modules.Select(module => module.GetType()).ToHashSet());
+    }
+
+    [Fact]
+    public void OnlyTheHostAndTheMigrations_ReferencePacks()
+    {
+        var referencing = Directory
+            .GetFiles(Path.Combine(Solution.Root.FullName, "src"), "*.csproj", SearchOption.AllDirectories)
+            .Select(path => new FileInfo(path))
+            .Where(project => Solution.ProjectReferences(project)
+                .Any(reference => reference.StartsWith(Solution.PackProjectPrefix, StringComparison.Ordinal)))
+            .Select(project => Path.GetFileNameWithoutExtension(project.Name))
+            .Order(StringComparer.Ordinal);
+
+        Assert.Equal(["Platform.Api", "Platform.Migrations"], referencing);
     }
 
     [Theory]

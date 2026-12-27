@@ -42,13 +42,6 @@ public abstract class TenantAwareDbContext(DbContextOptions options, ITenantCont
     /// </summary>
     protected TenantId CurrentTenantId => tenantContext.IsResolved ? tenantContext.TenantId : default;
 
-    /// <summary>
-    /// True for the one context that owns the outbox tables' schema (creates them in its migrations).
-    /// Every other tenant-aware context maps the same tables, so its entities' events land in the same
-    /// transaction as their changes, but excludes them from its own migrations.
-    /// </summary>
-    protected virtual bool OwnsOutboxSchema => false;
-
     /// <summary>Configure entities here. The outbox is mapped before, and tenant filters after, this runs.</summary>
     protected abstract void ConfigureModel(ModelBuilder modelBuilder);
 
@@ -85,17 +78,11 @@ public abstract class TenantAwareDbContext(DbContextOptions options, ITenantCont
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
-    private void ConfigureOutbox(ModelBuilder modelBuilder)
+    private static void ConfigureOutbox(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<OutboxMessage>(message =>
         {
-            message.ToTable("outbox_messages", table =>
-            {
-                if (!OwnsOutboxSchema)
-                {
-                    table.ExcludeFromMigrations();
-                }
-            });
+            message.ToTable("outbox_messages");
             message.HasKey(m => m.Id);
             message.Property(m => m.Id).ValueGeneratedNever();
             message.Property(m => m.Type).HasMaxLength(200);
@@ -112,16 +99,16 @@ public abstract class TenantAwareDbContext(DbContextOptions options, ITenantCont
 
         modelBuilder.Entity<OutboxHandlerReceipt>(receipt =>
         {
-            receipt.ToTable("outbox_handler_receipts", table =>
-            {
-                if (!OwnsOutboxSchema)
-                {
-                    table.ExcludeFromMigrations();
-                }
-            });
+            receipt.ToTable("outbox_handler_receipts");
             receipt.HasKey(r => new { r.MessageId, r.Handler });
             receipt.Property(r => r.Handler).HasMaxLength(300);
-            receipt.HasOne<OutboxMessage>().WithMany().HasForeignKey(r => r.MessageId).OnDelete(DeleteBehavior.Cascade);
+
+            // The tenant is part of the key: PostgreSQL checks foreign keys without row-level security,
+            // so a key on the message id alone would accept another tenant's message.
+            receipt.HasOne<OutboxMessage>().WithMany()
+                .HasForeignKey(r => new { r.TenantId, r.MessageId })
+                .HasPrincipalKey(m => new { m.TenantId, m.Id })
+                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 

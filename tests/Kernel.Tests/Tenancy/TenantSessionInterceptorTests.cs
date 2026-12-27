@@ -46,7 +46,7 @@ public sealed class TenantSessionInterceptorTests(TenancyDatabase database)
             .UseNpgsql(services.GetRequiredService<NpgsqlDataSource>())
             .AddInterceptors(new TenantSessionInterceptor(tenant))
             .Options;
-        await using var db = new PlatformDbContext(options, tenant);
+        await using var db = new PlatformDbContext(options, tenant, []);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => ReadAsync(db, synchronous));
         Assert.Equal(ConnectionState.Closed, db.Database.GetDbConnection().State);

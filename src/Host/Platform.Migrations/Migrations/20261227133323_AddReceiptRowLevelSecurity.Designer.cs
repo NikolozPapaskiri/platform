@@ -9,7 +9,7 @@ using Platform.Kernel.Persistence;
 
 #nullable disable
 
-namespace Platform.Kernel.Persistence.Migrations
+namespace Platform.Migrations
 {
     [DbContext(typeof(PlatformDbContext))]
     [Migration("20261227133323_AddReceiptRowLevelSecurity")]
