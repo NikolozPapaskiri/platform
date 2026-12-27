@@ -59,14 +59,15 @@ Terms used from here on:
 - **Composition (ADR 0002, rule 5):** the host still references every pack. It registers only the
   packs the instance's configuration enables. An architecture or startup check must fail fast on an
   unknown pack name.
-- **Persistence (ADR 0005, still Proposed):** under option A, one migration stream creates every
+- **Persistence (ADR 0005, option A):** one migration stream creates every
   pack's tables in every instance's database, including disabled packs (their tables stay empty).
   This is simple and keeps every instance's schema identical. If that ever matters, it is a reason
   to revisit option B.
 - **Migrations must be safe while instances upgrade one by one:** every schema change is
   backward-compatible with the previous release (expand first, contract in a later release).
 - **Infrastructure (M1):** the Azure infrastructure-as-code takes an instance's parameters (name,
-  domains, enabled packs, sizes), so a new instance is one command. Each instance has its own
+  domains, enabled packs, sizes), so a new instance is one command (built when a second client exists;
+  see the playbook). Each instance has its own
   Key Vault secrets. Instance settings live in the repository, except secrets.
 - **Identity ADR (M1):** now covers three populations (instance owner, organizer staff, buyers),
   not two.

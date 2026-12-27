@@ -29,7 +29,7 @@ public sealed class TenancyRuleTests
     public void EveryDbContext_IsTenantAware()
     {
         // A plain DbContext gets no tenant filter and no write checks, and the model rules below never
-        // see it. It is also the obvious workaround for packs until the M1 persistence ADR lands.
+        // see it. Packs must use PlatformDbContext instead (ADR 0005).
         var plain = CodeTypes()
             .Where(type => type.IsSubclassOf(typeof(DbContext)) &&
                            type != typeof(TenantAwareDbContext) &&
