@@ -22,12 +22,24 @@ public sealed class TenantDomain
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(host);
 
-        Host = host;
+        Host = NormalizeHost(host);
         TenantId = tenantId;
     }
 
-    /// <summary>The host name exactly as stored; lookups decide how requests are normalised.</summary>
+    /// <summary>The host name in the form <see cref="NormalizeHost"/> produces; lookups compare it exactly.</summary>
     public string Host { get; private set; }
 
     public TenantId TenantId { get; private set; }
+
+    /// <summary>
+    /// The one form in which hosts are stored and looked up: lower case (host names are
+    /// case-insensitive), without the trailing dot of a fully qualified name.
+    /// </summary>
+    public static string NormalizeHost(string host)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+
+        var lower = host.ToLowerInvariant();
+        return lower.EndsWith('.') ? lower[..^1] : lower;
+    }
 }

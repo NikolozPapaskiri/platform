@@ -18,9 +18,8 @@ using Platform.Kernel.Tests.Support;
 namespace Platform.Kernel.Tests.Tenancy;
 
 /// <summary>
-/// The contract for Nika's hand-written tenancy code (docs/hand-write/m0-tenancy.md): the tenant
-/// resolution middleware, the tenant session interceptor, and the row-level security migration.
-/// Every test here is skipped until that code exists; remove the Skip as each part lands.
+/// The contract for the tenancy code (docs/hand-write/m0-tenancy.md): the tenant resolution
+/// middleware, the tenant session interceptor, and the row-level security migrations.
 ///
 /// Numbers refer to the contract list in the guide. Contract test 2 and the halves of 6 and 7 that
 /// the EF Core layer already guarantees run today in <see cref="TenantAwareDbContextTests"/>.
