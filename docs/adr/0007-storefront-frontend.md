@@ -1,6 +1,6 @@
 # 0007. Server-rendered storefront first, Next.js from M2
 
-- **Status:** Proposed. M1 slice 2 is built this way; Nika confirms or changes it on that pull request.
+- **Status:** Accepted
 - **Date:** 2026-12-27
 
 ## Context

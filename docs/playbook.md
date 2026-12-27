@@ -34,7 +34,7 @@ development) may become packs later on the same kernel; they are not built now.
 | 7 | Domain events through a transactional outbox and an in-process background worker, which processes one tenant at a time. | 0002, 0003 |
 | 8 | Tenant id on every log, trace, and metric (OpenTelemetry), plus the instance name. | 0003, 0006 |
 | 9 | Three identity populations: the instance owner (adds and manages organizers), organizer staff (OIDC, tenant-scoped roles, M1+), and buyers (guest checkout by default). | Settled; ADR due before the M2 dashboard, the first feature with a login |
-| 10 | Frontend: simple pages from the .NET app in M1, then a Next.js storefront and organizer dashboard in `/web` from M2; embeddable widget in M4. | 0007 (proposed) |
+| 10 | Frontend: simple pages from the .NET app in M1, then a Next.js storefront and organizer dashboard in `/web` from M2; embeddable widget in M4. | 0007 |
 | 11 | Hosting: Azure Container Apps + Azure Database for PostgreSQL Flexible Server, from M1, one set per instance. Small instances may share a PostgreSQL server, each with its own database. | Settled; ADR due before M1 slice 3 |
 | 12 | One deployment per instance, all built from one codebase into one image. Instances differ only by configuration, feature toggles, and enabled packs. Never forked code, and never a branch on a client's name. | 0006 |
 
